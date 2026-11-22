@@ -10,21 +10,6 @@
       },
       "models": [
         {
-          "id": "qwen3.6-35b-a3b",
-          "name": "Qwen3.6-35B-A3B UD-Q4_K_S (256K, vision)",
-          "reasoning": true,
-          "input": [
-            "text",
-            "image"
-          ],
-          "compat": {
-            "supportsDeveloperRole": true,
-            "supportsReasoningEffort": false
-          },
-          "contextWindow": 262144,
-          "maxTokens": 262144
-        },
-        {
           "id": "qwen3.8-27b",
           "contextWindow": 262144,
           "maxTokens": 262144,
@@ -193,22 +178,15 @@
           "maxTokens": 131072
         },
         {
-          "id": "gemma-4-e4b",
-          "name": "Gemma-4 E4B Q4_K_M (128K)",
-          "contextWindow": 131072,
-          "maxTokens": 131072
-        },
-        {
           "id": "gemma-4-31b-qat",
           "name": "Gemma-4 31B QAT Q4_0 (128K)",
           "contextWindow": 131072,
-          "maxTokens": 131072
-        },
-        {
-          "id": "glm-4.7-flash",
-          "name": "GLM-4.7-Flash Q4_K_M (128K)",
-          "contextWindow": 131072,
-          "maxTokens": 131072
+          "maxTokens": 131072,
+          "input": [
+            "text",
+            "image"
+          ],
+          "reasoning": true
         },
         {
           "id": "nanbeige4.3-33b",
@@ -225,15 +203,25 @@
           "maxTokens": 65536
         },
         {
-          "id": "ripple-65b-preview",
-          "name": "Ripple 65B Preview AD-IQ3_XXS (8K, coding)",
+          "id": "inkling-2-mini-iq4-nl",
+          "name": "Inkling 2 Mini IQ4_NL (8K, vision)",
           "reasoning": true,
           "input": [
-            "text"
+            "text",
+            "image"
           ],
           "compat": {
             "supportsDeveloperRole": false,
-            "supportsReasoningEffort": false
+            "supportsReasoningEffort": true
+          },
+          "thinkingLevelMap": {
+            "off": "none",
+            "minimal": "minimal",
+            "low": "low",
+            "medium": "medium",
+            "high": "high",
+            "xhigh": "xhigh",
+            "max": "max"
           },
           "contextWindow": 8192,
           "maxTokens": 8192

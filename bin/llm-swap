@@ -74,6 +74,11 @@ pi_auth = Path(os.environ["PI_AGENT_AUTH"]).expanduser()
 opencode_config = Path(os.environ["OPENCODE_CONFIG"]).expanduser()
 
 retired_model_ids = {
+    "gemma-4-e4b",
+    "google/gemma-4-31b-qat",
+    "glm-4.7-flash",
+    "ripple-65b-preview",
+    "qwen3.6-35b-a3b",
     "qwen3.6-27b",
     "qwen3.6-27b-mtp",
     "nemotron-3-nano-omni",
@@ -82,15 +87,6 @@ retired_model_ids = {
 }
 
 model_metadata = {
-    "ripple-65b-preview": {
-        "name": "Ripple 65B Preview AD-IQ3_XXS (8K, coding)",
-        "reasoning": True,
-        "input": ["text"],
-        "compat": {
-            "supportsDeveloperRole": False,
-            "supportsReasoningEffort": False,
-        },
-    },
     "nanbeige4.3-33b": {
     "name": "Nanbeige4.3-33B Q4_K_S (64K)",
     "reasoning": True,
@@ -102,15 +98,6 @@ model_metadata = {
         "supportsReasoningEffort": False
     }
 },
-    "qwen3.6-35b-a3b": {
-        "name": "Qwen3.6-35B-A3B UD-Q4_K_S (256K, vision)",
-        "reasoning": True,
-        "input": ["text", "image"],
-        "compat": {
-            "supportsDeveloperRole": True,
-            "supportsReasoningEffort": False,
-        },
-    },
     "qwen3.8-27b": {
         "name": "Qwen3.8-27B Q4_K_S (256K, vision)",
         "reasoning": True,
@@ -163,14 +150,19 @@ model_metadata = {
         "reasoning": True,
         "input": ["text", "image"],
     },
-    "gemma-4-e4b": {
-        "name": "Gemma-4 E4B Q4_K_M (128K)",
-    },
     "gemma-4-31b-qat": {
         "name": "Gemma-4 31B QAT Q4_0 (128K)",
+        "reasoning": True,
+        "input": ["text", "image"],
     },
-    "glm-4.7-flash": {
-        "name": "GLM-4.7-Flash Q4_K_M (128K)",
+    "inkling-2-mini-iq4-nl": {
+        "name": "Inkling 2 Mini IQ4_NL (8K, vision)",
+        "reasoning": True,
+        "input": ["text", "image"],
+        "compat": {
+            "supportsDeveloperRole": False,
+            "supportsReasoningEffort": True,
+        },
     },
 }
 
@@ -375,7 +367,7 @@ def update_opencode():
         for model_id in retired_model_ids
     }
     if data.get("model") in retired_model_refs:
-        data["model"] = f"{provider_id}/qwen3.6-35b-a3b"
+        data["model"] = f"{provider_id}/agents-a1"
 
     data["provider"][provider_id] = {
         "npm": "@ai-sdk/openai-compatible",

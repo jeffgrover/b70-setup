@@ -2,23 +2,6 @@ healthCheckTimeout: 180
 logLevel: info
 
 models:
-  qwen3.6-35b-a3b:
-    proxy: http://127.0.0.1:9000
-    ttl: 600
-    cmd: >
-      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama.cpp/build/bin/llama-server
-      -m /home/jeff/.lmstudio/models/unsloth/Qwen3.6-35B-A3B-GGUF/Qwen3.6-35B-A3B-UD-Q4_K_S.gguf
-      --mmproj /home/jeff/.lmstudio/models/unsloth/Qwen3.6-35B-A3B-GGUF/mmproj-F32.gguf
-      -ngl 999
-      -c 262144
-      -ctk q8_0 -ctv q8_0
-      -fa on
-      --parallel 1
-      --metrics
-      --host 127.0.0.1 --port 9000
-      --jinja
-      --alias qwen3.6-35b-a3b"
-
   qwen3.8-27b:
     proxy: http://127.0.0.1:9000
     ttl: 600
@@ -283,28 +266,13 @@ models:
       --top-k 64
       --alias muse-glimmer-30b"
 
-  gemma-4-e4b:
-    proxy: http://127.0.0.1:9000
-    ttl: 600
-    cmd: >
-      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama.cpp/build/bin/llama-server
-      -m /home/jeff/.lmstudio/models/unsloth/gemma-4-E4B-it-GGUF/gemma-4-E4B-it-Q4_K_M.gguf
-      -ngl 999
-      -c 131072
-      -ctk q8_0 -ctv q8_0
-      -fa on
-      --parallel 1
-      --metrics
-      --host 127.0.0.1 --port 9000
-      --jinja
-      --alias gemma-4-e4b"
-
   gemma-4-31b-qat:
     proxy: http://127.0.0.1:9000
     ttl: 600
     cmd: >
       bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama.cpp/build/bin/llama-server
       -m /home/jeff/.lmstudio/models/lmstudio-community/gemma-4-31B-it-QAT-GGUF/gemma-4-31B-it-QAT-Q4_0.gguf
+      --mmproj /home/jeff/.lmstudio/models/lmstudio-community/gemma-4-31B-it-QAT-GGUF/mmproj-gemma-4-31B-it-QAT-BF16.gguf
       -ngl 999
       -c 131072
       -ctk q8_0 -ctv q8_0
@@ -314,22 +282,6 @@ models:
       --host 127.0.0.1 --port 9000
       --jinja
       --alias gemma-4-31b-qat"
-
-  glm-4.7-flash:
-    proxy: http://127.0.0.1:9000
-    ttl: 600
-    cmd: >
-      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama.cpp/build/bin/llama-server
-      -m /home/jeff/.lmstudio/models/lmstudio-community/GLM-4.7-Flash-GGUF/GLM-4.7-Flash-Q4_K_M.gguf
-      -ngl 999
-      -c 131072
-      -ctk q8_0 -ctv q8_0
-      -fa on
-      --parallel 1
-      --metrics
-      --host 127.0.0.1 --port 9000
-      --jinja
-      --alias glm-4.7-flash"
 
   # Dense 33B: 64K q8 KV is about 6.9 GiB; leave VRAM for weights and compute.
   # Use the embedded chat template for reasoning and tool calls.
@@ -349,18 +301,19 @@ models:
       --repeat-penalty 1.0 --presence-penalty 0
       --alias nanbeige4.3-33b"
 
-  # Ripple is a dense 65B model; 8K context and 512/128 batching loaded on the
-  # 32 GB B70, and the template passed a forced tool-call check.
-  ripple-65b-preview:
+  # Inkling 2 Mini IQ4_NL: measured at 8K q8 KV and one slot; 512/128 remains
+  # the selected batch (1024/256 was only +3.6% in one unreplicated 8K trial).
+  # Keep backend-default CPU threads and runtime SYCL graphs disabled: 16 threads
+  # and graph capture did not help. Its middle layers loop three times. The BF16
+  # projector enables image input; expand context only after checking B70 memory.
+  inkling-2-mini-iq4-nl:
     proxy: http://127.0.0.1:9000
     ttl: 600
     cmd: >
       bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama.cpp/build/bin/llama-server
-      -m /home/jeff/.lmstudio/models/AtomicChat/Ripple-65B-Preview-GGUF/Ripple-65B-Preview-AD-IQ3_XXS.gguf
+      -m /home/jeff/.lmstudio/models/austindixson/Inkling-2-Mini-IQ4_NL-GGUF/Inkling-2-Mini-IQ4_NL.gguf
+      --mmproj /home/jeff/.lmstudio/models/lmstudio-community/Inkling-2-Mini-GGUF/mmproj-Inkling-2-Mini-BF16.gguf
       -ngl 999 -c 8192 -ctk q8_0 -ctv q8_0 -fa on
-      -b 512 -ub 128 --parallel 1 --n-predict -1 --metrics
+      -b 512 -ub 128 --parallel 1 --metrics
       --host 127.0.0.1 --port 9000 --jinja
-      --reasoning on --reasoning-format deepseek --reasoning-budget 2048
-      --temp 0.7 --top-p 0.95 --top-k 40 --min-p 0
-      --repeat-penalty 1.0 --presence-penalty 0
-      --alias ripple-65b-preview"
+      --alias inkling-2-mini-iq4-nl"

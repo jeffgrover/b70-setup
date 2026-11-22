@@ -4,7 +4,7 @@ Single-port OpenAI-compatible chat-completions endpoint at `http://127.0.0.1:808
 
 See the [B70 agentic LLM tuning report](docs/b70-agentic-tuning-report.pdf) for the earlier profiling history, before/after client comparison, charts, subjective scores, and recommended operating procedure. The self-contained [HTML source](docs/b70-agentic-tuning-report.html) is included alongside the PDF.
 
-The latest [November 8 llama.cpp/SYCL update and Ripple integration](docs/benchmarks/2026-11-08/README.md) deploys build 3279 / `7d7f02875`. Matched Qwen controls were effectively flat against October 27, so this is mainly a compatibility and kernel-correctness update rather than a blanket speedup. Ripple 65B Preview AD-IQ3_XXS now loads at 8K context with q8 KV; an OpenAI-format tool call passed through the live llama-swap endpoint. The earlier [October 27 profiling report](docs/benchmarks/2026-10-27/README.md) retains the Swift and Flint tuning measurements, and the [October 7 Swift report](docs/benchmarks/2026-10-07/README.md) remains the preceding benchmark baseline.
+The latest [November 22 llama.cpp/SYCL update and Inkling 2 Mini profile](docs/benchmarks/2026-11-22/README.md) deploys build 3704 / `8d60873df` with SYCL enabled. Against the November 8 Qwen controls, prompt throughput increased 11–12% and decode increased 3.8% in two-sample direct `llama-bench` runs. Inkling 2 Mini IQ4_NL is configured at 8K, q8 KV, and 512/128 batching; initial prompt/decode rates were 91.55 / 14.62 t/s. A single 8K trial at 1024/256 improved 3.6%, too little evidence to change the conservative live batch. Follow-up checks found no benefit from 16 CPU threads or runtime SYCL graph capture; verbose backend output places all 49 layers and recurrent state on SYCL, and relocating the CPU-mapped token embedding changed throughput by less than 1%. The USB4 link reports 20 Gb/s each way, but no live link-byte counter was available, so USB saturation is not established. The B70 firmware update was staged through fwupd but still showed “Needs reboot” after the reported full power-off, so its activation remains unconfirmed. The [November 8 report](docs/benchmarks/2026-11-08/README.md) preserves the preceding llama.cpp update history; the [October 27 profiling report](docs/benchmarks/2026-10-27/README.md) retains Swift and Flint tuning measurements, and the [October 7 Swift report](docs/benchmarks/2026-10-07/README.md) remains an earlier baseline.
 
 The previous [October 1–2 Qwen/Agents tuning pass](docs/benchmarks/2026-10-01/README.md) retains paired old/new measurements and the earlier 18–34% batch gains. Those historical results remain separately labeled below.
 
@@ -37,7 +37,6 @@ Only one llama-server runs at a time. First request to a different model trigger
 
 | Model | Path | Quant | Context | Recorded VRAM |
 |---|---|---|---|---|
-| `qwen3.6-35b-a3b` | `~/.lmstudio/models/unsloth/Qwen3.6-35B-A3B-GGUF/Qwen3.6-35B-A3B-UD-Q4_K_S.gguf` + `mmproj-F32.gguf` | UD-Q4_K_S | 256 K (q8_0 KV) | ~24.3 GB |
 | `qwen3.8-27b` | `~/.lmstudio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-Q4_K_S.gguf` + `mmproj-F16.gguf` | Q4_K_S | 256 K (q8_0 KV) | ~24.2 GiB (78%) |
 | `qwen3.8-27b-mtp` | Same MTP-preserving GGUF + projector | Q4_K_S + MTP | 256 K (q8_0 KV) | ~28.5 GiB (October text stress) |
 | `qwen3.8-27b-think` | Same MTP-preserving GGUF + projector | Q4_K_S + MTP | 128 K (f16 KV) | ~26.2 GiB (October text stress) |
@@ -45,20 +44,32 @@ Only one llama-server runs at a time. First request to a different model trigger
 | `swift-1.5-27b-mtp` | Same Swift GGUF + projector | Q4_K_S + MTP | 256 K (q8_0 KV) | ~30.3 GiB (October 7 text stress) |
 | `swift-1.5-27b-think` | Same Swift GGUF + projector | Q4_K_S + MTP | 128 K (f16 KV) | ~27.5 GiB (October 7 text stress) |
 | `flint` | `~/.lmstudio/models/lmstudio-community/flint-GGUF/flint-Q4_K_M.gguf` | Q4_K_M | 96 K (q8_0 KV; current evaluation profile) | 40B GGUF; prior 32K f16 and 64K q8 runs in October 27 report |
-| `ripple-65b-preview` | `~/.lmstudio/models/AtomicChat/Ripple-65B-Preview-GGUF/Ripple-65B-Preview-AD-IQ3_XXS.gguf` | AD-IQ3_XXS | 8 K (q8_0 KV) | 28 GB file; ~11.6 t/s in one warm tool-call check; peak VRAM not measured |
 | `agents-a1` | `~/.lmstudio/models/InternScience/Agents-A1-Q4_K_M-GGUF/Agents-A1-Q4_K_M.gguf` | Q4_K_M | 256 K (f16 KV) | ~25.7 GiB (October text stress) |
+| `inkling-2-mini-iq4-nl` | `~/.lmstudio/models/austindixson/Inkling-2-Mini-IQ4_NL-GGUF/Inkling-2-Mini-IQ4_NL.gguf` + BF16 projector | IQ4_NL | 8 K (q8_0 KV) | ~15 GiB during an 8K prompt benchmark; peak not measured |
 | `nemotron-3.5-lightning` | `~/.lmstudio/models/bartowski/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-GGUF/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-Q4_K_S.gguf` | Q4_K_S | 256 K (f16 KV) | ~24.3 GB |
 | `nemotron-3.5-lightning-mtp` | Same MTP-preserving GGUF | Q4_K_S + MTP | 256 K (f16 KV) | ~24.3 GB |
 | `muse-glimmer-30b` | `~/.lmstudio/models/lmstudio-community/Muse-Glimmer-30B-GGUF/muse-glimmer-30B-kquant-17gb.gguf` + `mmproj-kquant.gguf` | K-Quant-17GB | 128 K (q8_0 KV) | ~18.6 GB |
-| `gemma-4-e4b` | `~/.lmstudio/models/unsloth/gemma-4-E4B-it-GGUF/gemma-4-E4B-it-Q4_K_M.gguf` | Q4_K_M | 128 K (q8_0 KV) | ~6 GB |
 | `gemma-4-31b-qat` | `~/.lmstudio/models/lmstudio-community/gemma-4-31B-it-QAT-GGUF/gemma-4-31B-it-QAT-Q4_0.gguf` | Q4_0 QAT | 128 K (q8_0 KV) | ~20 GB |
-| `glm-4.7-flash` | `~/.lmstudio/models/lmstudio-community/GLM-4.7-Flash-GGUF/GLM-4.7-Flash-Q4_K_M.gguf` | Q4_K_M | 128 K (q8_0 KV) | ~19 GB |
 
-October text-stress VRAM entries report whole-device usage before cleanup, including driver/background allocations; the plain Swift row is only a shallow vision/tool check. Ripple's 8K server profile and tool calls loaded successfully, but peak VRAM and sustained load were not measured. Flint's 96K q8 profile is the current evaluation setting; the October 27 comparative results cover 32K f16 and 64K q8, not this profile. The other entries are earlier observations under different workloads. None is a peak guarantee. October 1 end-of-run free memory was about 5.7 GiB for Qwen f16/MTP, 3.4 GiB for Qwen q8/MTP, and 6.2 GiB for Agents-A1. October 7 Swift had about 4.4 GiB free on f16/MTP and only 1.6 GiB on q8/MTP. Projectors were loaded and Swift recognized a logo at shallow context, but image-at-full-context/video stress was not tested. Prefer f16 when 128K is enough; keep competing GPU workloads out of the 256K MTP profile, and use the plain profile or reduce microbatching if more headroom is needed.
+October text-stress VRAM entries report whole-device usage before cleanup, including driver/background allocations; the plain Swift row is only a shallow vision/tool check. Flint's 96K q8 profile is the current evaluation setting; the October 27 comparative results cover 32K f16 and 64K q8, not this profile. The other entries are earlier observations under different workloads. None is a peak guarantee. October 1 end-of-run free memory was about 5.7 GiB for Qwen f16/MTP, 3.4 GiB for Qwen q8/MTP, and 6.2 GiB for Agents-A1. October 7 Swift had about 4.4 GiB free on f16/MTP and only 1.6 GiB on q8/MTP. Projectors were loaded and Swift recognized a logo at shallow context, but image-at-full-context/video stress was not tested. Prefer f16 when 128K is enough; keep competing GPU workloads out of the 256K MTP profile, and use the plain profile or reduce microbatching if more headroom is needed.
 
 GGUFs live under `~/.lmstudio/models/` so LM Studio sees them too — both stacks coexist.
 
 ### Measured performance
+
+#### Intel SYCL refresh and Inkling 2 Mini: 2026-11-22
+
+Updated the clean llama.cpp checkout to `8d60873df` (build 3704) and rebuilt with IntelLLVM 2026.2.0, SYCL, FP16 kernels, XMX, oneDNN, and Level Zero. This build includes upstream Inkling 2 Mini support and the loop-scale-sharing correctness fix. Matched Qwen3.8-27B Q4_K_S controls use full SYCL offload, flash attention, q8 KV, oneDNN, runtime graphs disabled, and two repetitions. Against the November 8 run, results rose 11.4% at pp512, 12.1% at pp8192, and 3.8% at tg128. Those are build-to-build observations on the current system; the firmware update remained pending in fwupd after the reported power-off, so no firmware contribution is claimed.
+
+| Workload | November 8 | November 22 | Change |
+|---|---:|---:|---:|
+| Qwen3.8-27B pp512, batch/microbatch 2048/512 | 1014.15 t/s | 1130.30 t/s | +11.4% |
+| Qwen3.8-27B pp8192, batch/microbatch 4096/1024 | 1182.20 t/s | 1324.61 t/s | +12.1% |
+| Qwen3.8-27B tg128, batch/microbatch 2048/512 | 27.319 t/s | 28.35 t/s | +3.8% |
+
+Inkling 2 Mini is a looped model: its middle 12 layers run three times per token, so the additional decode work is part of the fixed checkpoint design. The vendor describes 3.4B active parameters and 5.4B weight activations per token; the fixed three-pass count is not an inference-time knob in this GGUF. At the configured 512/128, q8 KV and full GPU offload, text-only `llama-bench` measured 91.55 pp512, 43.96 pp8192, and 14.62 tg128 t/s. A single exploratory pp8192 sample at 1024/256 reached 45.53 t/s (+3.6%); this was not repeated, and the 2048/512 trial was stopped before producing a result. Keep the current 512/128 setting until a larger gain is repeatable. A user-observed system monitor during the long prefill showed roughly 60–64% GPU utilization and 14.9–15.0 GiB of 31.9 GiB VRAM; this is a point-in-time observation, not an instrumented average. The monitor reported PCIe Gen1 x1 through the USB GPU dock. llama.cpp's verbose log showed all 49 layers plus recurrent state on SYCL; 16 CPU threads and runtime graph capture did not improve measured rates, and forcing the CPU-mapped token embedding onto SYCL was effectively flat. The dock negotiated USB4 at 20 Gb/s each direction, but no live link-byte counter was accessible, so saturation remains unproven. See the [full report](docs/benchmarks/2026-11-22/README.md) for limitations and measurement details.
+
+The [full report and reproduction commands](docs/benchmarks/2026-11-22/README.md) include JSON measurements, caveats, and the still-unresolved fwupd state. These are direct text-only throughput measurements; they do not measure projector performance, image input, server latency, or task quality.
 
 #### Swift 1.5 integration and tuning: 2026-10-07
 
