@@ -25,88 +25,10 @@
           }
         },
         {
-          "id": "qwen3.8-27b-mtp",
-          "contextWindow": 262144,
-          "maxTokens": 262144,
-          "name": "Qwen3.8-27B Q4_K_S (256K, vision, experimental MTP)",
-          "reasoning": true,
-          "input": [
-            "text",
-            "image"
-          ],
-          "compat": {
-            "supportsDeveloperRole": true,
-            "supportsReasoningEffort": true
-          }
-        },
-        {
-          "id": "qwen3.8-27b-think",
-          "contextWindow": 131072,
-          "maxTokens": 131072,
-          "name": "Qwen3.8-27B Q4_K_S (128K f16 KV, vision, MTP, thinking-tuned)",
-          "reasoning": true,
-          "input": [
-            "text",
-            "image"
-          ],
-          "compat": {
-            "supportsDeveloperRole": true,
-            "supportsReasoningEffort": true
-          }
-        },
-        {
           "id": "swift-1.5-27b",
           "contextWindow": 262144,
           "maxTokens": 262144,
           "name": "Swift 1.5 Qwen3.8-27B Q4_K_S (256K, vision)",
-          "reasoning": true,
-          "input": [
-            "text",
-            "image"
-          ],
-          "compat": {
-            "supportsDeveloperRole": false,
-            "supportsReasoningEffort": true
-          },
-          "thinkingLevelMap": {
-            "off": "none",
-            "minimal": "low",
-            "low": "low",
-            "medium": "medium",
-            "high": "xhigh",
-            "xhigh": "xhigh",
-            "max": "xhigh"
-          }
-        },
-        {
-          "id": "swift-1.5-27b-mtp",
-          "contextWindow": 262144,
-          "maxTokens": 262144,
-          "name": "Swift 1.5 Qwen3.8-27B Q4_K_S (256K, vision, experimental MTP)",
-          "reasoning": true,
-          "input": [
-            "text",
-            "image"
-          ],
-          "compat": {
-            "supportsDeveloperRole": false,
-            "supportsReasoningEffort": true
-          },
-          "thinkingLevelMap": {
-            "off": "none",
-            "minimal": "low",
-            "low": "low",
-            "medium": "medium",
-            "high": "xhigh",
-            "xhigh": "xhigh",
-            "max": "xhigh"
-          }
-        },
-        {
-          "id": "swift-1.5-27b-think",
-          "contextWindow": 131072,
-          "maxTokens": 131072,
-          "name": "Swift 1.5 Qwen3.8-27B Q4_K_S (128K f16 KV, vision, MTP, thinking-tuned)",
           "reasoning": true,
           "input": [
             "text",
@@ -157,16 +79,6 @@
           ]
         },
         {
-          "id": "nemotron-3.5-lightning-mtp",
-          "contextWindow": 262144,
-          "maxTokens": 262144,
-          "name": "NVIDIA Nemotron 3.5 Lightning 30B-A3B Q4_K_S (256K, experimental MTP)",
-          "reasoning": true,
-          "input": [
-            "text"
-          ]
-        },
-        {
           "id": "muse-glimmer-30b",
           "name": "Muse Glimmer 30B K-Quant (128K, vision)",
           "reasoning": true,
@@ -189,22 +101,8 @@
           "reasoning": true
         },
         {
-          "id": "nanbeige4.3-33b",
-          "name": "Nanbeige4.3-33B Q4_K_S (64K)",
-          "reasoning": true,
-          "input": [
-            "text"
-          ],
-          "compat": {
-            "supportsDeveloperRole": false,
-            "supportsReasoningEffort": false
-          },
-          "contextWindow": 65536,
-          "maxTokens": 65536
-        },
-        {
           "id": "inkling-2-mini-iq4-nl",
-          "name": "Inkling 2 Mini IQ4_NL (8K, vision)",
+          "name": "Inkling 2 Mini IQ4_NL (128K, vision)",
           "reasoning": true,
           "input": [
             "text",
@@ -223,8 +121,8 @@
             "xhigh": "xhigh",
             "max": "max"
           },
-          "contextWindow": 8192,
-          "maxTokens": 8192
+          "contextWindow": 131072,
+          "maxTokens": 131072
         }
       ]
     }

@@ -1,0 +1,34 @@
+{
+  "choices": [
+    {
+      "text": " Paris.\n\nA. Simple\nB. Compound\nC. Complex\n",
+      "index": 0,
+      "logprobs": null,
+      "finish_reason": "length"
+    }
+  ],
+  "created": 1795823398,
+  "model": "/home/jeff/.lmstudio/models/ggml-org/Inkling-2-Mini-GGUF/Inkling-2-Mini-IQ4_NL.gguf",
+  "system_fingerprint": "b12860-95032631c",
+  "object": "text_completion",
+  "usage": {
+    "completion_tokens": 16,
+    "prompt_tokens": 5,
+    "total_tokens": 21,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "id": "chatcmpl-ukIWyE99lcnFav7yOThRzAGQZlTxiTfC",
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 5,
+    "prompt_ms": 299.214,
+    "prompt_per_token_ms": 59.8428,
+    "prompt_per_second": 16.710448040532864,
+    "predicted_n": 16,
+    "predicted_ms": 1439.486,
+    "predicted_per_token_ms": 95.96573333333335,
+    "predicted_per_second": 10.42038616561745
+  }
+}

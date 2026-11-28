@@ -1,0 +1,300 @@
+healthCheckTimeout: 180
+logLevel: info
+
+models:
+  qwen3.8-27b:
+    proxy: http://127.0.0.1:19029
+    ttl: 600
+    cmd: >
+      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
+      -m /home/jeff/.lmstudio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-Q4_K_S.gguf
+      --mmproj /home/jeff/.lmstudio/models/unsloth/Qwen3.8-27B-GGUF/mmproj-F16.gguf
+      -ngl 999
+      -c 262144
+      -ctk q8_0 -ctv q8_0
+      -fa on
+      -b 4096 -ub 1024
+      --parallel 1
+      --metrics
+      --host 127.0.0.1 --port 19029
+      --jinja
+      --reasoning on
+      --reasoning-format deepseek
+      --reasoning-budget 2048
+      --reasoning-preserve
+      --temp 1.0
+      --top-p 0.95
+      --top-k 20
+      --min-p 0
+      --presence-penalty 0
+      --repeat-penalty 1.0
+      --alias qwen3.8-27b"
+
+  # 2026-10-02 real-text sweep: one/two drafts were nearly tied with q8 KV;
+  # one was more consistent on reasoning. Keep 256K context and the original sampler.
+  qwen3.8-27b-mtp:
+    proxy: http://127.0.0.1:19029
+    ttl: 600
+    cmd: >
+      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
+      -m /home/jeff/.lmstudio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-Q4_K_S.gguf
+      --mmproj /home/jeff/.lmstudio/models/unsloth/Qwen3.8-27B-GGUF/mmproj-F16.gguf
+      -ngl 999
+      -c 262144
+      -ctk q8_0 -ctv q8_0
+      -fa on
+      -b 4096 -ub 1024
+      --parallel 1
+      --metrics
+      --host 127.0.0.1 --port 19029
+      --jinja
+      --reasoning on
+      --reasoning-format deepseek
+      --reasoning-budget 2048
+      --reasoning-preserve
+      --spec-type draft-mtp
+      --spec-draft-n-max 1
+      --temp 1.0
+      --top-p 0.95
+      --top-k 20
+      --min-p 0
+      --presence-penalty 0
+      --repeat-penalty 1.0
+      --alias qwen3.8-27b-mtp"
+
+  # Refreshed on 5fc4f3c8c / build 2415, 2026-10-02; full report: docs/benchmarks/2026-10-01/README.md
+  # - f16 KV: ~20% faster decode at 64K depth (14.98 vs 12.42 t/s); the historical +43% at 16K is not current
+  # - 131072 ctx: main f16 KV needs 64 KiB/token = 8 GiB (256K would need 16 GiB and not fit)
+  # - 4096/1024 batching improved pp8K ~23% and pp64K ~18%; retain normal oneDNN attention dispatch
+  # - Two MTP drafts averaged 30.96 t/s on 5.5K-input / 512-output real-text controls vs 27.84 with three;
+  #   one was close at 30.29. This is bounded throughput, not a complete-task quality/agent-session score
+  # - reasoning budget raised 2048 -> 8192 for agent work to reduce premature truncation of useful reasoning
+  # - presence penalty 0 won a seeded code-quality A/B; 1.5 exhausted 3200 tokens and returned a defective answer
+  qwen3.8-27b-think:
+    proxy: http://127.0.0.1:19029
+    ttl: 600
+    cmd: >
+      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
+      -m /home/jeff/.lmstudio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-Q4_K_S.gguf
+      --mmproj /home/jeff/.lmstudio/models/unsloth/Qwen3.8-27B-GGUF/mmproj-F16.gguf
+      -ngl 999
+      -c 131072
+      -ctk f16 -ctv f16
+      -fa on
+      -b 4096 -ub 1024
+      --parallel 1
+      --metrics
+      --host 127.0.0.1 --port 19029
+      --jinja
+      --reasoning on
+      --reasoning-format deepseek
+      --reasoning-budget 8192
+      --reasoning-preserve
+      --spec-type draft-mtp
+      --spec-draft-n-max 2
+      --temp 1.0
+      --top-p 0.95
+      --top-k 20
+      --min-p 0
+      --presence-penalty 0
+      --repeat-penalty 1.0
+      --alias qwen3.8-27b-think"
+
+  # Swift 1.5 uses its own GGUF/projector and embedded template, not Qwen's weights.
+  # 2026-10-07: select 4096/2048 and two probabilistic drafts from independent sweeps.
+  # The new mode requires build 18b5f8b18 or newer; q8/MTP has only ~1.6 GiB
+  # free after near-256K text stress. See docs/benchmarks/2026-10-07/README.md.
+  swift-1.5-27b:
+    proxy: http://127.0.0.1:19029
+    ttl: 600
+    cmd: >
+      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
+      -m /home/jeff/.lmstudio/models/ukisai/Swift-1.5-Qwen3.8-27B-GGUF/Swift-1.5-Qwen3.8-27B-Q4_K_S.gguf
+      --mmproj /home/jeff/.lmstudio/models/ukisai/Swift-1.5-Qwen3.8-27B-GGUF/mmproj-Swift-1.5-Qwen3.8-27B-F16.gguf
+      -ngl 999 -c 262144 -ctk q8_0 -ctv q8_0 -fa on
+      -b 4096 -ub 2048 --parallel 1 --metrics
+      --host 127.0.0.1 --port 19029 --jinja
+      --reasoning on --reasoning-format deepseek
+      --reasoning-budget 2048 --reasoning-preserve
+      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0
+      --presence-penalty 0 --repeat-penalty 1.0
+      --alias swift-1.5-27b"
+
+  swift-1.5-27b-mtp:
+    proxy: http://127.0.0.1:19029
+    ttl: 600
+    cmd: >
+      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
+      -m /home/jeff/.lmstudio/models/ukisai/Swift-1.5-Qwen3.8-27B-GGUF/Swift-1.5-Qwen3.8-27B-Q4_K_S.gguf
+      --mmproj /home/jeff/.lmstudio/models/ukisai/Swift-1.5-Qwen3.8-27B-GGUF/mmproj-Swift-1.5-Qwen3.8-27B-F16.gguf
+      -ngl 999 -c 262144 -ctk q8_0 -ctv q8_0 -fa on
+      -b 4096 -ub 2048 --parallel 1 --metrics
+      --host 127.0.0.1 --port 19029 --jinja
+      --reasoning on --reasoning-format deepseek
+      --reasoning-budget 2048 --reasoning-preserve
+      --spec-type draft-mtp --spec-draft-n-max 3 --spec-draft-sampling probabilistic
+      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0
+      --presence-penalty 0 --repeat-penalty 1.0
+      --alias swift-1.5-27b-mtp"
+
+  swift-1.5-27b-think:
+    proxy: http://127.0.0.1:19029
+    ttl: 600
+    cmd: >
+      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
+      -m /home/jeff/.lmstudio/models/ukisai/Swift-1.5-Qwen3.8-27B-GGUF/Swift-1.5-Qwen3.8-27B-Q4_K_S.gguf
+      --mmproj /home/jeff/.lmstudio/models/ukisai/Swift-1.5-Qwen3.8-27B-GGUF/mmproj-Swift-1.5-Qwen3.8-27B-F16.gguf
+      -ngl 999 -c 131072 -ctk f16 -ctv f16 -fa on
+      -b 4096 -ub 2048 --parallel 1 --metrics
+      --host 127.0.0.1 --port 19029 --jinja
+      --reasoning on --reasoning-format deepseek
+      --reasoning-budget 8192 --reasoning-preserve
+      --spec-type draft-mtp --spec-draft-n-max 2 --spec-draft-sampling probabilistic
+      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0
+      --presence-penalty 0 --repeat-penalty 1.0
+      --alias swift-1.5-27b-think"
+
+  # Flint Q4_K_M: 96K q8 KV for the evaluation retry; retain 2048/1024 batching.
+  # Prior Oct 27 tests validated 32K f16 and 64K q8; avoid the memory-heavy 262K load.
+  flint:
+    proxy: http://127.0.0.1:19029
+    ttl: 600
+    cmd: >
+      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
+      -m /home/jeff/.lmstudio/models/lmstudio-community/flint-GGUF/flint-Q4_K_M.gguf
+      -ngl 999 -c 98304 -ctk q8_0 -ctv q8_0 -fa on
+      -b 2048 -ub 1024 --parallel 1 --n-predict -1 --metrics
+      --host 127.0.0.1 --port 19029 --jinja
+      --reasoning on --reasoning-format deepseek
+      --reasoning-budget 512 --no-reasoning-preserve
+      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0
+      --alias flint"
+
+  # 2026-10-02: larger batching improved pp8K ~34% and pp64K ~28%; sampler/KV/context unchanged.
+  agents-a1:
+    proxy: http://127.0.0.1:19029
+    ttl: 600
+    cmd: >
+      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
+      -m /home/jeff/.lmstudio/models/InternScience/Agents-A1-Q4_K_M-GGUF/Agents-A1-Q4_K_M.gguf
+      -ngl 999
+      -c 262144
+      -ctk f16 -ctv f16
+      -fa on
+      -b 4096 -ub 1024
+      --parallel 1
+      --metrics
+      --host 127.0.0.1 --port 19029
+      --jinja
+      --reasoning on
+      --reasoning-format deepseek
+      --temp 0.85
+      --top-k 20
+      --top-p 0.95
+      --min-p 0
+      --presence-penalty 1.1
+      --repeat-penalty 1.0
+      --alias agents-a1"
+
+  nemotron-3.5-lightning:
+    proxy: http://127.0.0.1:19029
+    ttl: 600
+    cmd: >
+      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
+      -m /home/jeff/.lmstudio/models/bartowski/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-GGUF/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-Q4_K_S.gguf
+      -ngl 999
+      -c 262144
+      -ctk f16 -ctv f16
+      -fa on
+      --parallel 1
+      --metrics
+      --host 127.0.0.1 --port 19029
+      --jinja
+      --reasoning on
+      --reasoning-format deepseek
+      --temp 1.0
+      --top-p 0.95
+      --top-k 0
+      --min-p 0
+      --alias nemotron-3.5-lightning"
+
+  nemotron-3.5-lightning-mtp:
+    proxy: http://127.0.0.1:19029
+    ttl: 600
+    cmd: >
+      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
+      -m /home/jeff/.lmstudio/models/bartowski/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-GGUF/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-Q4_K_S.gguf
+      -ngl 999
+      -c 262144
+      -ctk f16 -ctv f16
+      -fa on
+      --parallel 1
+      --metrics
+      --host 127.0.0.1 --port 19029
+      --jinja
+      --reasoning on
+      --reasoning-format deepseek
+      --spec-type draft-mtp
+      --spec-draft-n-max 1
+      --spec-draft-n-min 0
+      --spec-draft-p-min 0.75
+      --temp 1.0
+      --top-p 0.95
+      --top-k 0
+      --min-p 0
+      --alias nemotron-3.5-lightning-mtp"
+
+  muse-glimmer-30b:
+    proxy: http://127.0.0.1:19029
+    ttl: 600
+    cmd: >
+      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
+      -m /home/jeff/.lmstudio/models/lmstudio-community/Muse-Glimmer-30B-GGUF/muse-glimmer-30B-kquant-17gb.gguf
+      --mmproj /home/jeff/.lmstudio/models/lmstudio-community/Muse-Glimmer-30B-GGUF/mmproj-kquant.gguf
+      -ngl 999
+      -c 131072
+      -ctk q8_0 -ctv q8_0
+      -fa on
+      --parallel 1
+      --metrics
+      --host 127.0.0.1 --port 19029
+      --jinja
+      --reasoning on
+      --reasoning-format deepseek
+      --temp 1.0
+      --top-p 0.95
+      --top-k 64
+      --alias muse-glimmer-30b"
+
+  gemma-4-31b-qat:
+    proxy: http://127.0.0.1:19029
+    ttl: 600
+    cmd: >
+      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
+      -m /home/jeff/.lmstudio/models/lmstudio-community/gemma-4-31B-it-QAT-GGUF/gemma-4-31B-it-QAT-Q4_0.gguf
+      --mmproj /home/jeff/.lmstudio/models/lmstudio-community/gemma-4-31B-it-QAT-GGUF/mmproj-gemma-4-31B-it-QAT-BF16.gguf
+      -ngl 999
+      -c 131072
+      -ctk q8_0 -ctv q8_0
+      -fa on
+      --parallel 1
+      --metrics
+      --host 127.0.0.1 --port 19029
+      --jinja
+      --alias gemma-4-31b-qat"
+
+
+  # Official ggml-org Inkling 2 Mini IQ4_NL: 128K context for long-horizon evaluations.
+  # The SYCL B70 fork was tested at 128K allocation and with a 64K prompt.
+  # Use 1024/256 batching and q8 KV; BF16 projector enables vision.
+  inkling-2-mini-iq4-nl:
+    proxy: http://127.0.0.1:19029
+    ttl: 600
+    cmd: >
+      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && export GGML_SYCL_ENABLE_GRAPH=0 GGML_SYCL_FA_ONEDNN=1 && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
+      -m /home/jeff/.lmstudio/models/ggml-org/Inkling-2-Mini-GGUF/Inkling-2-Mini-IQ4_NL.gguf
+      --mmproj /home/jeff/.lmstudio/models/ggml-org/Inkling-2-Mini-GGUF/mmproj-Inkling-2-Mini-BF16.gguf
+      -dev SYCL0 -ngl 999 -fit off -c 131072 -ctk q8_0 -ctv q8_0 -fa on
+      -t 8 -tb 8 -b 1024 -ub 256 --parallel 1 --metrics
+      --host 127.0.0.1 --port 19029 --jinja
+      --alias inkling-2-mini-iq4-nl"

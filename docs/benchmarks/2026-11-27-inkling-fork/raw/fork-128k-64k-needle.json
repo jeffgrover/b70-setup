@@ -1,0 +1,35 @@
+{
+  "choices": [
+    {
+      "text": " MOSS-7429.\n record: temperature and pressure remained normal.\n",
+      "index": 0,
+      "logprobs": null,
+      "finish_reason": "length"
+    }
+  ],
+  "created": 1795823546,
+  "model": "/home/jeff/.lmstudio/models/ggml-org/Inkling-2-Mini-GGUF/Inkling-2-Mini-IQ4_NL.gguf",
+  "system_fingerprint": "b12860-95032631c",
+  "object": "text_completion",
+  "usage": {
+    "completion_tokens": 16,
+    "prompt_tokens": 64026,
+    "total_tokens": 64042,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "id": "chatcmpl-aEgDaNLrq97p4jIdmDWHJYnC7PXuoB3y",
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 64026,
+    "prompt_ms": 146518.38700000002,
+    "prompt_per_token_ms": 2.2884201261987323,
+    "prompt_per_second": 436.98269760504525,
+    "predicted_n": 16,
+    "predicted_ms": 1351.298,
+    "predicted_per_token_ms": 90.08653333333334,
+    "predicted_per_second": 11.100438245301925
+  },
+  "client_wall_seconds": 147.9542118940003
+}

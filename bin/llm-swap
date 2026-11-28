@@ -87,37 +87,8 @@ retired_model_ids = {
 }
 
 model_metadata = {
-    "nanbeige4.3-33b": {
-    "name": "Nanbeige4.3-33B Q4_K_S (64K)",
-    "reasoning": True,
-    "input": [
-        "text"
-    ],
-    "compat": {
-        "supportsDeveloperRole": False,
-        "supportsReasoningEffort": False
-    }
-},
     "qwen3.8-27b": {
         "name": "Qwen3.8-27B Q4_K_S (256K, vision)",
-        "reasoning": True,
-        "input": ["text", "image"],
-        "compat": {
-            "supportsDeveloperRole": True,
-            "supportsReasoningEffort": True,
-        },
-    },
-    "qwen3.8-27b-mtp": {
-        "name": "Qwen3.8-27B Q4_K_S (256K, vision, experimental MTP)",
-        "reasoning": True,
-        "input": ["text", "image"],
-        "compat": {
-            "supportsDeveloperRole": True,
-            "supportsReasoningEffort": True,
-        },
-    },
-    "qwen3.8-27b-think": {
-        "name": "Qwen3.8-27B Q4_K_S (128K f16 KV, vision, MTP, thinking-tuned)",
         "reasoning": True,
         "input": ["text", "image"],
         "compat": {
@@ -140,11 +111,6 @@ model_metadata = {
         "reasoning": True,
         "input": ["text"],
     },
-    "nemotron-3.5-lightning-mtp": {
-        "name": "NVIDIA Nemotron 3.5 Lightning 30B-A3B Q4_K_S (256K, experimental MTP)",
-        "reasoning": True,
-        "input": ["text"],
-    },
     "muse-glimmer-30b": {
         "name": "Muse Glimmer 30B K-Quant (128K, vision)",
         "reasoning": True,
@@ -156,7 +122,7 @@ model_metadata = {
         "input": ["text", "image"],
     },
     "inkling-2-mini-iq4-nl": {
-        "name": "Inkling 2 Mini IQ4_NL (8K, vision)",
+        "name": "Inkling 2 Mini IQ4_NL (128K, vision)",
         "reasoning": True,
         "input": ["text", "image"],
         "compat": {
@@ -166,7 +132,7 @@ model_metadata = {
     },
 }
 
-for qwen_id in ("qwen3.8-27b", "qwen3.8-27b-mtp", "qwen3.8-27b-think"):
+for qwen_id in ("qwen3.8-27b",):
     swift_id = qwen_id.replace("qwen3.8", "swift-1.5")
     model_metadata[swift_id] = {
         **model_metadata[qwen_id],

@@ -32,127 +32,11 @@
             ]
           }
         },
-        "qwen3.8-27b-mtp": {
-          "name": "Qwen3.8-27B Q4_K_S (256K, vision, experimental MTP)",
-          "limit": {
-            "context": 262144,
-            "output": 262144
-          },
-          "attachment": true,
-          "reasoning": true,
-          "tool_call": true,
-          "interleaved": {
-            "field": "reasoning_content"
-          },
-          "modalities": {
-            "input": [
-              "text",
-              "image"
-            ],
-            "output": [
-              "text"
-            ]
-          }
-        },
-        "qwen3.8-27b-think": {
-          "name": "Qwen3.8-27B Q4_K_S (128K f16 KV, vision, MTP, thinking-tuned)",
-          "limit": {
-            "context": 131072,
-            "output": 131072
-          },
-          "attachment": true,
-          "reasoning": true,
-          "tool_call": true,
-          "interleaved": {
-            "field": "reasoning_content"
-          },
-          "modalities": {
-            "input": [
-              "text",
-              "image"
-            ],
-            "output": [
-              "text"
-            ]
-          }
-        },
         "swift-1.5-27b": {
           "name": "Swift 1.5 Qwen3.8-27B Q4_K_S (256K, vision)",
           "limit": {
             "context": 262144,
             "output": 262144
-          },
-          "attachment": true,
-          "reasoning": true,
-          "tool_call": true,
-          "interleaved": {
-            "field": "reasoning_content"
-          },
-          "modalities": {
-            "input": [
-              "text",
-              "image"
-            ],
-            "output": [
-              "text"
-            ]
-          },
-          "variants": {
-            "low": {
-              "reasoningEffort": "low"
-            },
-            "medium": {
-              "reasoningEffort": "medium"
-            },
-            "high": {
-              "reasoningEffort": "xhigh"
-            },
-            "xhigh": {
-              "reasoningEffort": "xhigh"
-            }
-          }
-        },
-        "swift-1.5-27b-mtp": {
-          "name": "Swift 1.5 Qwen3.8-27B Q4_K_S (256K, vision, experimental MTP)",
-          "limit": {
-            "context": 262144,
-            "output": 262144
-          },
-          "attachment": true,
-          "reasoning": true,
-          "tool_call": true,
-          "interleaved": {
-            "field": "reasoning_content"
-          },
-          "modalities": {
-            "input": [
-              "text",
-              "image"
-            ],
-            "output": [
-              "text"
-            ]
-          },
-          "variants": {
-            "low": {
-              "reasoningEffort": "low"
-            },
-            "medium": {
-              "reasoningEffort": "medium"
-            },
-            "high": {
-              "reasoningEffort": "xhigh"
-            },
-            "xhigh": {
-              "reasoningEffort": "xhigh"
-            }
-          }
-        },
-        "swift-1.5-27b-think": {
-          "name": "Swift 1.5 Qwen3.8-27B Q4_K_S (128K f16 KV, vision, MTP, thinking-tuned)",
-          "limit": {
-            "context": 131072,
-            "output": 131072
           },
           "attachment": true,
           "reasoning": true,
@@ -247,27 +131,6 @@
             ]
           }
         },
-        "nemotron-3.5-lightning-mtp": {
-          "name": "NVIDIA Nemotron 3.5 Lightning 30B-A3B Q4_K_S (256K, experimental MTP)",
-          "limit": {
-            "context": 262144,
-            "output": 262144
-          },
-          "attachment": false,
-          "reasoning": true,
-          "tool_call": true,
-          "interleaved": {
-            "field": "reasoning_content"
-          },
-          "modalities": {
-            "input": [
-              "text"
-            ],
-            "output": [
-              "text"
-            ]
-          }
-        },
         "muse-glimmer-30b": {
           "name": "Muse Glimmer 30B K-Quant (128K, vision)",
           "attachment": true,
@@ -308,7 +171,7 @@
           }
         },
         "inkling-2-mini-iq4-nl": {
-          "name": "Inkling 2 Mini IQ4_NL (8K, vision)",
+          "name": "Inkling 2 Mini IQ4_NL (128K, vision)",
           "attachment": true,
           "reasoning": true,
           "tool_call": true,
@@ -325,8 +188,8 @@
             ]
           },
           "limit": {
-            "context": 8192,
-            "output": 8192
+            "context": 131072,
+            "output": 131072
           }
         }
       }

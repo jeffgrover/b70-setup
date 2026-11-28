@@ -1,0 +1,37 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "P(both red) = P(first red) \u00d7 P(second red | first red)\n\n= (5/8) \u00d7 (4/7)  \n= 20/56  \n= 5/14  \n\nSo the probability is **5/14 \u2248 0.357**.",
+        "reasoning_content": "The user asks a probability calculation. Need answer concise with calculation. Compute: total 8 balls, 5 red. Draw two without replacement. P(first red)=5/8. P(second red | first red)=4/7. Product=20/56=5/14 \u22480.3571. Alternatively combinations C(5,2)/C(8,2)=10/28=5/14. Need show calculation. Ensure no hidden CoT. Final only."
+      }
+    }
+  ],
+  "created": 1795823034,
+  "model": "/home/jeff/.lmstudio/models/ggml-org/Inkling-2-Mini-GGUF/Inkling-2-Mini-IQ4_NL.gguf",
+  "system_fingerprint": "b12860-95032631c",
+  "object": "chat.completion",
+  "usage": {
+    "completion_tokens": 174,
+    "prompt_tokens": 45,
+    "total_tokens": 219,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "id": "chatcmpl-XQXPrJSVtbQWPsOdH4fZTmrOWzOHDpJ1",
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 45,
+    "prompt_ms": 985.0500000000001,
+    "prompt_per_token_ms": 21.89,
+    "prompt_per_second": 45.682960255824575,
+    "predicted_n": 174,
+    "predicted_ms": 17193.817,
+    "predicted_per_token_ms": 99.38622543352601,
+    "predicted_per_second": 10.06175650235198
+  }
+}

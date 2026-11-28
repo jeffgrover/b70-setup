@@ -1,0 +1,282 @@
+[
+  {
+    "model": "qwen3.8-27b",
+    "ok": true,
+    "finish_reason": "length",
+    "usage": {
+      "completion_tokens": 16,
+      "prompt_tokens": 58,
+      "total_tokens": 74,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "message": {
+      "role": "assistant",
+      "content": "",
+      "reasoning_content": "The user wants a short greeting. I should keep it simple and brief.\n"
+    },
+    "fingerprint": "b12860-95032631c",
+    "seconds": 74.0
+  },
+  {
+    "model": "qwen3.8-27b-mtp",
+    "ok": true,
+    "finish_reason": "stop",
+    "usage": {
+      "completion_tokens": 16,
+      "prompt_tokens": 58,
+      "total_tokens": 74,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "message": {
+      "role": "assistant",
+      "content": "Hello!",
+      "reasoning_content": "The user wants a short greeting. Simple request."
+    },
+    "fingerprint": "b12860-95032631c",
+    "seconds": 34.5
+  },
+  {
+    "model": "qwen3.8-27b-think",
+    "ok": true,
+    "finish_reason": "length",
+    "usage": {
+      "completion_tokens": 16,
+      "prompt_tokens": 58,
+      "total_tokens": 74,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "message": {
+      "role": "assistant",
+      "content": "",
+      "reasoning_content": "The user wants a short greeting. I should keep it simple and brief.\n"
+    },
+    "fingerprint": "b12860-95032631c",
+    "seconds": 33.3
+  },
+  {
+    "model": "swift-1.5-27b",
+    "ok": true,
+    "finish_reason": "length",
+    "usage": {
+      "completion_tokens": 16,
+      "prompt_tokens": 58,
+      "total_tokens": 74,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "message": {
+      "role": "assistant",
+      "content": "",
+      "reasoning_content": "We need to reply with one short greeting. User says: \"Reply with one"
+    },
+    "fingerprint": "b12860-95032631c",
+    "seconds": 33.3
+  },
+  {
+    "model": "swift-1.5-27b-mtp",
+    "ok": true,
+    "finish_reason": "length",
+    "usage": {
+      "completion_tokens": 16,
+      "prompt_tokens": 58,
+      "total_tokens": 74,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "message": {
+      "role": "assistant",
+      "content": "",
+      "reasoning_content": "We need to reply with one short greeting. User says: \"Reply with one"
+    },
+    "fingerprint": "b12860-95032631c",
+    "seconds": 32.7
+  },
+  {
+    "model": "swift-1.5-27b-think",
+    "ok": true,
+    "finish_reason": "length",
+    "usage": {
+      "completion_tokens": 16,
+      "prompt_tokens": 58,
+      "total_tokens": 74,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "message": {
+      "role": "assistant",
+      "content": "",
+      "reasoning_content": "We need to reply with one short greeting. User says: \"Reply with one"
+    },
+    "fingerprint": "b12860-95032631c",
+    "seconds": 32.6
+  },
+  {
+    "model": "flint",
+    "ok": true,
+    "finish_reason": "length",
+    "usage": {
+      "completion_tokens": 16,
+      "prompt_tokens": 8,
+      "total_tokens": 24,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "message": {
+      "role": "assistant",
+      "content": "",
+      "reasoning_content": "1.  The user asks for a short greeting.\n2.  The"
+    },
+    "fingerprint": "b12860-95032631c",
+    "seconds": 36.3
+  },
+  {
+    "model": "agents-a1",
+    "ok": true,
+    "finish_reason": "length",
+    "usage": {
+      "completion_tokens": 16,
+      "prompt_tokens": 16,
+      "total_tokens": 32,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "message": {
+      "role": "assistant",
+      "content": "",
+      "reasoning_content": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *"
+    },
+    "fingerprint": "b12860-95032631c",
+    "seconds": 37.4
+  },
+  {
+    "model": "nemotron-3.5-lightning",
+    "ok": true,
+    "finish_reason": "length",
+    "usage": {
+      "completion_tokens": 16,
+      "prompt_tokens": 22,
+      "total_tokens": 38,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "message": {
+      "role": "assistant",
+      "content": "",
+      "reasoning_content": "Here's a thinking process:\n\n1.  **Analyze User Input:**\n  "
+    },
+    "fingerprint": "b12860-95032631c",
+    "seconds": 37.5
+  },
+  {
+    "model": "nemotron-3.5-lightning-mtp",
+    "ok": true,
+    "finish_reason": "length",
+    "usage": {
+      "completion_tokens": 16,
+      "prompt_tokens": 22,
+      "total_tokens": 38,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "message": {
+      "role": "assistant",
+      "content": "",
+      "reasoning_content": "Here's a thinking process:\n\n1.  **Analyze User Input:**\n  "
+    },
+    "fingerprint": "b12860-95032631c",
+    "seconds": 32.4
+  },
+  {
+    "model": "muse-glimmer-30b",
+    "ok": true,
+    "finish_reason": "length",
+    "usage": {
+      "completion_tokens": 16,
+      "prompt_tokens": 62,
+      "total_tokens": 78,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "message": {
+      "role": "assistant",
+      "content": "",
+      "reasoning_content": "Reply with one short greeting.\n\nReply with one short greeting.\n\nWe"
+    },
+    "fingerprint": "b12860-95032631c",
+    "seconds": 27.7
+  },
+  {
+    "model": "gemma-4-31b-qat",
+    "ok": true,
+    "finish_reason": "length",
+    "usage": {
+      "completion_tokens": 16,
+      "prompt_tokens": 22,
+      "total_tokens": 38,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "message": {
+      "role": "assistant",
+      "content": "",
+      "reasoning_content": "*   Constraint 1: Reply with one short greeting.\n"
+    },
+    "fingerprint": "b12860-95032631c",
+    "seconds": 29.6
+  },
+  {
+    "model": "nanbeige4.3-33b",
+    "ok": true,
+    "finish_reason": "length",
+    "usage": {
+      "completion_tokens": 16,
+      "prompt_tokens": 37,
+      "total_tokens": 53,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "message": {
+      "role": "assistant",
+      "content": "",
+      "reasoning_content": "We need to respond to user: \"Reply with one short greeting.\" Need final"
+    },
+    "fingerprint": "b12860-95032631c",
+    "seconds": 27.9
+  },
+  {
+    "model": "inkling-2-mini-iq4-nl",
+    "ok": true,
+    "finish_reason": "length",
+    "usage": {
+      "completion_tokens": 16,
+      "prompt_tokens": 22,
+      "total_tokens": 38,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "message": {
+      "role": "assistant",
+      "content": "",
+      "reasoning_content": "The user asks for one short greeting. Need answer concise."
+    },
+    "fingerprint": "b12860-95032631c",
+    "seconds": 32.9
+  }
+]

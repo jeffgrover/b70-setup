@@ -1,0 +1,82 @@
+[
+  {
+    "model": "inkling-2-mini-iq4-nl",
+    "result": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "red",
+            "reasoning_content": "The user is asking about the color of the large square in the image. The image shows a large red square on a white background. I need to answer with one word. The answer is red."
+          }
+        }
+      ],
+      "created": 1795824323,
+      "model": "inkling-2-mini-iq4-nl",
+      "system_fingerprint": "b12860-95032631c",
+      "object": "chat.completion",
+      "usage": {
+        "completion_tokens": 48,
+        "prompt_tokens": 44,
+        "total_tokens": 92,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "id": "chatcmpl-QV5bAWhJWRUETWjXcXadQKKGoM45wh81",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 44,
+        "prompt_ms": 4382.662,
+        "prompt_per_token_ms": 99.60595454545455,
+        "prompt_per_second": 10.039560431536815,
+        "predicted_n": 48,
+        "predicted_ms": 3572.5,
+        "predicted_per_token_ms": 76.01063829787235,
+        "predicted_per_second": 13.156053184044787
+      }
+    }
+  },
+  {
+    "model": "qwen3.8-27b",
+    "result": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "Red",
+            "reasoning_content": "The user wants a one-word answer identifying the color of the large square in the image. Looking at the image, the square is a solid, vivid red. The instruction is explicit: answer with one word. So the response should simply be \"Red\" or \"red\". I'll provide just that word to comply strictly."
+          }
+        }
+      ],
+      "created": 1795824365,
+      "model": "qwen3.8-27b",
+      "system_fingerprint": "b12860-95032631c",
+      "object": "chat.completion",
+      "usage": {
+        "completion_tokens": 70,
+        "prompt_tokens": 82,
+        "total_tokens": 152,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "id": "chatcmpl-WyIsKWOvmOBXDzZCioj6SltqidpSIG7I",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 82,
+        "prompt_ms": 5519.521,
+        "prompt_per_token_ms": 67.31123170731706,
+        "prompt_per_second": 14.856361629931294,
+        "predicted_n": 70,
+        "predicted_ms": 6011.164,
+        "predicted_per_token_ms": 87.1183188405797,
+        "predicted_per_second": 11.478642073315585
+      }
+    }
+  }
+]
