@@ -1,3 +1,6 @@
+# Context policy: leave -c and -ngl unset so llama.cpp starts from model metadata
+# and --fit can tune context size and layer placement to current device memory.
+# Keep host-memory KV spill opt-in: this fork does not budget it during GPU fit.
 healthCheckTimeout: 180
 logLevel: info
 
@@ -9,8 +12,6 @@ models:
       bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
       -m /home/jeff/.lmstudio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-Q4_K_S.gguf
       --mmproj /home/jeff/.lmstudio/models/unsloth/Qwen3.8-27B-GGUF/mmproj-F16.gguf
-      -ngl 999
-      -c 262144
       -ctk q8_0 -ctv q8_0
       -fa on
       -b 4096 -ub 1024
@@ -29,7 +30,6 @@ models:
       --presence-penalty 0
       --repeat-penalty 1.0
       --alias qwen3.8-27b"
-
   # Swift 1.5 uses its own GGUF/projector and embedded template, not Qwen weights.
   # Keep the plain 256K q8 profile; the fork comparison favored it over MTP variants.
   swift-1.5-27b:
@@ -39,7 +39,7 @@ models:
       bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
       -m /home/jeff/.lmstudio/models/ukisai/Swift-1.5-Qwen3.8-27B-GGUF/Swift-1.5-Qwen3.8-27B-Q4_K_S.gguf
       --mmproj /home/jeff/.lmstudio/models/ukisai/Swift-1.5-Qwen3.8-27B-GGUF/mmproj-Swift-1.5-Qwen3.8-27B-F16.gguf
-      -ngl 999 -c 262144 -ctk q8_0 -ctv q8_0 -fa on
+      -ctk q8_0 -ctv q8_0 -fa on
       -b 4096 -ub 2048 --parallel 1 --metrics
       --host 127.0.0.1 --port 9000 --jinja
       --reasoning on --reasoning-format deepseek
@@ -47,23 +47,21 @@ models:
       --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0
       --presence-penalty 0 --repeat-penalty 1.0
       --alias swift-1.5-27b"
-
-  # Flint Q4_K_M: 96K q8 KV for the evaluation retry; retain 2048/1024 batching.
-  # Prior Oct 27 tests validated 32K f16 and 64K q8; avoid the memory-heavy 262K load.
+  # Flint Q4_K_M: use q8 KV and runtime context fitting; retain 2048/1024 batching.
+  # Prior Oct 27 tests validated 32K f16 and 64K q8.
   flint:
     proxy: http://127.0.0.1:9000
     ttl: 600
     cmd: >
       bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
       -m /home/jeff/.lmstudio/models/lmstudio-community/flint-GGUF/flint-Q4_K_M.gguf
-      -ngl 999 -c 98304 -ctk q8_0 -ctv q8_0 -fa on
+      -ctk q8_0 -ctv q8_0 -fa on
       -b 2048 -ub 1024 --parallel 1 --n-predict -1 --metrics
       --host 127.0.0.1 --port 9000 --jinja
       --reasoning on --reasoning-format deepseek
       --reasoning-budget 512 --no-reasoning-preserve
       --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0
       --alias flint"
-
   # 2026-10-02: larger batching improved pp8K ~34% and pp64K ~28%; sampler/KV/context unchanged.
   agents-a1:
     proxy: http://127.0.0.1:9000
@@ -71,8 +69,6 @@ models:
     cmd: >
       bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
       -m /home/jeff/.lmstudio/models/InternScience/Agents-A1-Q4_K_M-GGUF/Agents-A1-Q4_K_M.gguf
-      -ngl 999
-      -c 262144
       -ctk f16 -ctv f16
       -fa on
       -b 4096 -ub 1024
@@ -89,15 +85,12 @@ models:
       --presence-penalty 1.1
       --repeat-penalty 1.0
       --alias agents-a1"
-
   nemotron-3.5-lightning:
     proxy: http://127.0.0.1:9000
     ttl: 600
     cmd: >
       bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
       -m /home/jeff/.lmstudio/models/bartowski/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-GGUF/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-Q4_K_S.gguf
-      -ngl 999
-      -c 262144
       -ctk f16 -ctv f16
       -fa on
       --parallel 1
@@ -111,7 +104,6 @@ models:
       --top-k 0
       --min-p 0
       --alias nemotron-3.5-lightning"
-
   muse-glimmer-30b:
     proxy: http://127.0.0.1:9000
     ttl: 600
@@ -119,8 +111,6 @@ models:
       bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
       -m /home/jeff/.lmstudio/models/lmstudio-community/Muse-Glimmer-30B-GGUF/muse-glimmer-30B-kquant-17gb.gguf
       --mmproj /home/jeff/.lmstudio/models/lmstudio-community/Muse-Glimmer-30B-GGUF/mmproj-kquant.gguf
-      -ngl 999
-      -c 131072
       -ctk q8_0 -ctv q8_0
       -fa on
       --parallel 1
@@ -133,7 +123,6 @@ models:
       --top-p 0.95
       --top-k 64
       --alias muse-glimmer-30b"
-
   gemma-4-31b-qat:
     proxy: http://127.0.0.1:9000
     ttl: 600
@@ -141,8 +130,6 @@ models:
       bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
       -m /home/jeff/.lmstudio/models/lmstudio-community/gemma-4-31B-it-QAT-GGUF/gemma-4-31B-it-QAT-Q4_0.gguf
       --mmproj /home/jeff/.lmstudio/models/lmstudio-community/gemma-4-31B-it-QAT-GGUF/mmproj-gemma-4-31B-it-QAT-BF16.gguf
-      -ngl 999
-      -c 131072
       -ctk q8_0 -ctv q8_0
       -fa on
       --parallel 1
@@ -150,9 +137,7 @@ models:
       --host 127.0.0.1 --port 9000
       --jinja
       --alias gemma-4-31b-qat"
-
-
-  # Official ggml-org Inkling 2 Mini IQ4_NL: 128K context for long-horizon evaluations.
+  # Official ggml-org Inkling 2 Mini IQ4_NL: runtime fit up to model metadata limit.
   # The SYCL B70 fork was tested at 128K allocation and with a 64K prompt.
   # Use 1024/256 batching and q8 KV; BF16 projector enables vision.
   inkling-2-mini-iq4-nl:
@@ -162,7 +147,7 @@ models:
       bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && export GGML_SYCL_ENABLE_GRAPH=0 GGML_SYCL_FA_ONEDNN=1 && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
       -m /home/jeff/.lmstudio/models/ggml-org/Inkling-2-Mini-GGUF/Inkling-2-Mini-IQ4_NL.gguf
       --mmproj /home/jeff/.lmstudio/models/ggml-org/Inkling-2-Mini-GGUF/mmproj-Inkling-2-Mini-BF16.gguf
-      -dev SYCL0 -ngl 999 -fit off -c 131072 -ctk q8_0 -ctv q8_0 -fa on
+      -dev SYCL0 -ctk q8_0 -ctv q8_0 -fa on
       -t 8 -tb 8 -b 1024 -ub 256 --parallel 1 --metrics
       --host 127.0.0.1 --port 9000 --jinja
       --alias inkling-2-mini-iq4-nl"
