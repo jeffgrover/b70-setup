@@ -1,8 +1,9 @@
 # Context policy: leave -c and -ngl unset so llama.cpp starts from model metadata
 # and --fit can tune context size and layer placement to current device memory.
 # Keep host-memory KV spill opt-in: this fork does not budget it during GPU fit.
-healthCheckTimeout: 180
+healthCheckTimeout: 600
 logLevel: info
+logToStdout: "both"
 
 models:
   qwen3.8-27b:

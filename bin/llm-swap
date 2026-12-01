@@ -4,7 +4,7 @@
 # Usage:
 #   llm-swap <model>     preload <model> (warms it; subsequent requests are fast)
 #   llm-swap list        list configured models
-#   llm-swap status      show currently running model
+#   llm-swap status      show loaded model or recent preload failure
 #   llm-swap unload      unload current model (frees VRAM)
 #   llm-swap configure   configure Pi agent and opencode for llama-swap
 #
@@ -18,16 +18,28 @@ set -euo pipefail
 ENDPOINT="${LLAMA_SWAP_URL:-http://127.0.0.1:8080}"
 PROVIDER_ID="local-b70"
 PROVIDER_NAME="Local B70 (Intel Arc Pro, llama-swap)"
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_PATH="$(readlink -f "$0")"
+SCRIPT_DIR="$(cd "$(dirname "$SCRIPT_PATH")" && pwd)"
 LLAMA_SWAP_CONFIG="${LLAMA_SWAP_CONFIG:-$SCRIPT_DIR/../llama-swap.yaml}"
 PI_AGENT_CONFIG="${PI_AGENT_CONFIG:-$HOME/.pi/agent/models.json}"
 PI_AGENT_AUTH="${PI_AGENT_AUTH:-$HOME/.pi/agent/auth.json}"
 OPENCODE_CONFIG="${OPENCODE_CONFIG:-$HOME/.config/opencode/opencode.json}"
+STATE_DIR="$HOME/.local/state/llm-swap"
+LAST_PRELOAD_STATE="$STATE_DIR/last-preload.json"
 
 provider_base_url() {
   local base="${ENDPOINT%/}"
   base="${base%/v1}"
   printf '%s/v1' "$base"
+}
+
+record_preload_state() {
+  local model="$1" state="$2" started_at="$3" http_status="$4" detail="$5" curl_exit="$6"
+  mkdir -p "$STATE_DIR"
+  local tmp
+  tmp="$(mktemp "$STATE_DIR/.last-preload.XXXXXX")"
+  jq -n --arg model "$model" --arg state "$state" --arg started_at "$started_at" --arg http_status "$http_status" --arg detail "$detail" --arg curl_exit "$curl_exit" '{model: $model, state: $state, started_at: $started_at, http_status: $http_status, detail: $detail, curl_exit: ($curl_exit | tonumber)}' > "$tmp"
+  mv "$tmp" "$LAST_PRELOAD_STATE"
 }
 
 usage() {
@@ -367,11 +379,51 @@ case "$1" in
     curl -sS "$ENDPOINT/v1/models" | jq -r '.data[].id'
     ;;
   status)
-    running=$(curl -sS "$ENDPOINT/running" | jq -r '.running[0].model // empty')
-    if [ -z "$running" ]; then
-      echo "(no model loaded)"
-    else
+    if ! running_json="$(curl -fsS --max-time 5 "$ENDPOINT/running")"; then
+      echo "Could not query llama-swap at $ENDPOINT" >&2
+      exit 1
+    fi
+    running="$(printf '%s\n' "$running_json" | jq -r '.running[0].model // empty')"
+    if [ -n "$running" ]; then
       echo "$running"
+      exit 0
+    fi
+
+    echo "(no model loaded)"
+    if [ -s "$LAST_PRELOAD_STATE" ]; then
+      last_model="$(jq -r '.model // empty' "$LAST_PRELOAD_STATE")"
+      last_state="$(jq -r '.state // empty' "$LAST_PRELOAD_STATE")"
+      last_started="$(jq -r '.started_at // empty' "$LAST_PRELOAD_STATE")"
+      last_http="$(jq -r '.http_status // empty' "$LAST_PRELOAD_STATE")"
+      last_detail="$(jq -r '.detail // empty' "$LAST_PRELOAD_STATE")"
+      if [ "$last_state" = "failed" ]; then
+        printf 'Last preload failed: %s at %s' "$last_model" "$last_started"
+        [ -z "$last_http" ] || printf ' (HTTP %s)' "$last_http"
+        printf '\n'
+        if [ -n "$last_detail" ]; then
+          if printf '%s' "$last_detail" | jq -e . >/dev/null 2>&1; then
+            printf '%s' "$last_detail" | jq .
+          else
+            printf '%s\n' "$last_detail"
+          fi
+        fi
+      elif [ "$last_state" = "loading" ]; then
+        printf 'Last preload for %s started at %s but did not record a completion.\n' "$last_model" "$last_started"
+      fi
+    fi
+
+    recent_logs="$(curl -fsS --max-time 5 "$ENDPOINT/logs" 2>/dev/null || true)"
+    if [ -n "$recent_logs" ]; then
+      diagnostics="$(printf '%s\n' "$recent_logs" | grep -Ei '<[^>]+> process exited|HTTP status=5[0-9][0-9]|Request .* [5][0-9][0-9]|out of memory|allocation|not enough memory|ggml|sycl|level zero|oneapi|upstream.*(error|failed|fatal)|llama-server.*(error|failed|fatal)|panic|abort' | tail -n 12 || true)"
+    else
+      diagnostics=""
+    fi
+    if [ -z "$diagnostics" ] && command -v journalctl >/dev/null 2>&1; then
+      diagnostics="$(journalctl --user -u llama-swap --since '2 hours ago' --no-pager -o cat 2>/dev/null | grep -Ei '<[^>]+> process exited|HTTP status=5[0-9][0-9]|Request .* [5][0-9][0-9]|out of memory|allocation|not enough memory|ggml|sycl|level zero|oneapi|upstream.*(error|failed|fatal)|llama-server.*(error|failed|fatal)|panic|abort' | tail -n 12 || true)"
+    fi
+    if [ -n "$diagnostics" ]; then
+      echo "Recent llama-swap diagnostics:"
+      printf '%s\n' "$diagnostics"
     fi
     ;;
   unload)
@@ -380,18 +432,39 @@ case "$1" in
     ;;
   *)
     model="$1"
-    if ! curl -sS "$ENDPOINT/v1/models" | jq -e --arg m "$model" '.data[] | select(.id==$m)' >/dev/null; then
+    if ! models_json="$(curl -fsS "$ENDPOINT/v1/models")"; then
+      echo "Could not retrieve the model catalog from $ENDPOINT" >&2
+      exit 1
+    fi
+    if ! printf '%s\n' "$models_json" | jq -e --arg m "$model" '.data[] | select(.id==$m)' >/dev/null; then
       echo "Unknown model: $model" >&2
       echo "Configured models:" >&2
-      curl -sS "$ENDPOINT/v1/models" | jq -r '.data[].id' | sed 's/^/  /' >&2
+      printf '%s\n' "$models_json" | jq -r '.data[].id' | sed 's/^/  /' >&2
       exit 2
     fi
+
     echo "Preloading $model..." >&2
-    start=$(date +%s)
-    curl -sS -X POST "$ENDPOINT/v1/chat/completions" \
-      -H "Content-Type: application/json" \
-      -d "$(jq -nc --arg m "$model" '{model:$m, messages:[{role:"user",content:"hi"}], max_tokens:1, stream:false}')" \
-      >/dev/null
-    echo "Ready in $(( $(date +%s) - start ))s." >&2
+    start="$(date +%s)"
+    started_at="$(date -Is)"
+    record_preload_state "$model" loading "$started_at" "" "" 0
+    response_file="$(mktemp)"
+    payload="$(jq -nc --arg m "$model" '{model:$m, messages:[{role:"user",content:"hi"}], max_tokens:1, stream:false}')"
+    curl_exit=0
+    http_status="$(curl -sS --fail-with-body -o "$response_file" -w '%{http_code}' -X POST "$ENDPOINT/v1/chat/completions" -H "Content-Type: application/json" -d "$payload")" || curl_exit=$?
+    response_body="$(head -c 2000 "$response_file" 2>/dev/null || true)"
+    rm -f "$response_file"
+    elapsed="$(( $(date +%s) - start ))"
+    if [ "$curl_exit" -ne 0 ]; then
+      record_preload_state "$model" failed "$started_at" "$http_status" "$response_body" "$curl_exit"
+      printf 'Preload failed for %s after %ss (HTTP %s, curl exit %s).\n' "$model" "$elapsed" "${http_status:-unknown}" "$curl_exit" >&2
+      if [ -n "$response_body" ]; then
+        echo "llama-swap response:" >&2
+        printf '%s\n' "$response_body" >&2
+      fi
+      exit "$curl_exit"
+    fi
+
+    record_preload_state "$model" succeeded "$started_at" "$http_status" "" 0
+    echo "Ready in ${elapsed}s." >&2
     ;;
 esac
