@@ -29,6 +29,7 @@ MODELS = {
     "qwen36": MODEL_ROOT / "unsloth/Qwen3.6-35B-A3B-GGUF/Qwen3.6-35B-A3B-UD-Q4_K_S.gguf",
     "nemotron": MODEL_ROOT / "bartowski/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-GGUF/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-Q4_K_S.gguf",
     "swift": MODEL_ROOT / "ukisai/Swift-1.5-Qwen3.8-27B-GGUF/Swift-1.5-Qwen3.8-27B-Q4_K_S.gguf",
+    "inkling": MODEL_ROOT / "ggml-org/Inkling-2-Mini-GGUF/Inkling-2-Mini-IQ4_NL.gguf",
 }
 PROMPTS = {
     "coding": "Implement a Python asyncio work queue with bounded capacity, graceful shutdown, cancellation, exponential retry backoff, and exactly-once result delivery within one process. Explain the invariants, then provide executable code and tests for failed workers and shutdown races.",
@@ -74,6 +75,18 @@ def cases(suite: str) -> list[dict]:
                 add("swift", kv, 8192, 0, batch=batch, ubatch=ubatch)
             for batch, ubatch in [(4096, 1024), (4096, 2048), (8192, 2048)]:
                 add("swift", kv, 64000, 0, batch=batch, ubatch=ubatch)
+    elif suite == "inkling":
+        for kv in ["q8_0", "f16"]:
+            add("inkling", kv, 512, 128, batch=512, ubatch=128, reps=3)
+            add("inkling", kv, 8192, 0, batch=512, ubatch=128, reps=2)
+            add("inkling", kv, 0, 128, depth=8192,
+                batch=512, ubatch=128, reps=3)
+    elif suite == "inkling-tuning":
+        # One-repetition screen; repeat the winning configuration in the final profile.
+        for batch, ubatch in [(512, 128), (1024, 256), (1024, 512), (2048, 512)]:
+            add("inkling", "q8_0", 8192, 0, batch=batch, ubatch=ubatch, reps=1)
+            add("inkling", "q8_0", 0, 128, depth=8192,
+                batch=batch, ubatch=ubatch, reps=1)
     return result
 
 
@@ -160,6 +173,16 @@ def profile_command(args: argparse.Namespace, horizon: int) -> list[str]:
     command = model_command(args.config, args.build, alias, args.port)
     if command[command.index("-ctk") + 1] != args.kv:
         raise ValueError("--kv must match the selected production profile")
+    if args.mode == "dspark":
+        if horizon > 0:
+            command += ["-md", str(args.draft_model), "--spec-type", "draft-dspark",
+                        "--spec-draft-n-max", str(horizon), "--spec-draft-sampling", "greedy",
+                        "-ngld", "999"]
+        if args.batch is not None:
+            command += ["-b", str(args.batch)]
+        if args.ubatch is not None:
+            command += ["-ub", str(args.ubatch)]
+        return command
     command[command.index("--spec-draft-n-max") + 1] = str(horizon)
     if args.batch is not None:
         command += ["-b", str(args.batch)]
@@ -208,7 +231,7 @@ def mtp(args: argparse.Namespace) -> None:
                 batch = int(command[index + 1])
             elif word in ("-ub", "--ubatch-size"):
                 ubatch = int(command[index + 1])
-        key = f"{args.label}-mtp-{args.kv}-h{horizon}-b{batch}-ub{ubatch}"
+        key = f"{args.label}-{args.mode}-{args.kv}-h{horizon}-b{batch}-ub{ubatch}"
         if getattr(args, "alias", None):
             key += f"-{args.alias}"
         if getattr(args, "draft_sampling", None):
@@ -266,7 +289,7 @@ def mtp(args: argparse.Namespace) -> None:
                         elapsed = time.monotonic() - started
                         (args.raw / f"{sample}.json").write_text(json.dumps(response, indent=2) + "\n", encoding="utf-8")
                         timings = response["timings"]
-                        record(args, dict(kind="mtp", sample=sample, kv=args.kv, horizon=horizon, workload=name,
+                        record(args, dict(kind=args.mode, sample=sample, kv=args.kv, horizon=horizon, workload=name,
                                           alias=command[command.index("--alias") + 1],
                                           draft_sampling=(command[command.index("--spec-draft-sampling") + 1]
                                                           if "--spec-draft-sampling" in command else "greedy"),
@@ -298,17 +321,20 @@ def mtp(args: argparse.Namespace) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=["bench", "mtp"])
+    parser.add_argument("mode", choices=["bench", "mtp", "dspark"])
     parser.add_argument("--build", type=Path, required=True)
     parser.add_argument("--label", required=True)
     parser.add_argument("--results", type=Path, required=True)
     parser.add_argument("--raw", type=Path, required=True)
     parser.add_argument("--config", type=Path, default=ROOT / "llama-swap.yaml",
                         help="Production profile source for MTP tests; use a saved config to reproduce old runs")
-    parser.add_argument("--suite", choices=["comparison", "tuning", "swift", "swift-tuning"], default="comparison")
+    parser.add_argument("--suite", choices=["comparison", "tuning", "swift", "swift-tuning",
+                                            "inkling", "inkling-tuning"], default="comparison")
     parser.add_argument("--cases", help="Comma-separated case-name substrings")
     parser.add_argument("--kv", choices=["f16", "q8_0"], default="f16")
     parser.add_argument("--alias", help="Production MTP profile to test instead of the default Qwen alias")
+    parser.add_argument("--draft-model", type=Path,
+                        help="External DSpark drafter GGUF; required for mode=dspark")
     parser.add_argument("--draft-sampling", choices=["greedy", "probabilistic"],
                         help="Optional newer-build draft sampling mode; omit for older-build compatibility")
     parser.add_argument("--padding-modules", type=int, default=128,
@@ -324,6 +350,8 @@ def main() -> None:
     parser.add_argument("--ubatch", type=int, help="Override microbatch size for bench or MTP tests")
     parser.add_argument("--repeat", action="store_true", help="Append fresh measurements even if raw results exist")
     args = parser.parse_args()
+    if args.mode == "dspark" and (not args.alias or not args.draft_model):
+        parser.error("mode=dspark requires --alias and --draft-model")
     if args.workloads and any(name not in PROMPTS for name in args.workloads.split(',')):
         parser.error("--workloads must select coding,reasoning,agent")
     args.build = args.build.resolve()

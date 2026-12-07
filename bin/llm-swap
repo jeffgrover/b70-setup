@@ -99,6 +99,16 @@ retired_model_ids = {
 }
 
 model_metadata = {
+    "qwen4-35b-a3b": {
+        "name": "Qwen4-35B-A3B Q4_K_M (8K evaluation, vision)",
+        "reasoning": True,
+        "input": ["text", "image"],
+        "compat": {"supportsReasoningEffort": True, "supportsDeveloperRole": True},
+        "thinkingLevelMap": {
+            "off": "none", "minimal": "low", "low": "low", "medium": "high",
+            "high": "high", "xhigh": "xhigh", "max": "xhigh",
+        },
+    },
     "qwen3.8-27b": {
         "name": "Qwen3.8-27B Q4_K_S (256K, vision)",
         "reasoning": True,
@@ -135,6 +145,15 @@ model_metadata = {
     },
     "inkling-2-mini-iq4-nl": {
         "name": "Inkling 2 Mini IQ4_NL (128K, vision)",
+        "reasoning": True,
+        "input": ["text", "image"],
+        "compat": {
+            "supportsDeveloperRole": False,
+            "supportsReasoningEffort": True,
+        },
+    },
+    "caveling-2-mini-nvfp4": {
+        "name": "Caveling 2 Mini NVFP4 (128K, vision; experimental SYCL)",
         "reasoning": True,
         "input": ["text", "image"],
         "compat": {
@@ -336,6 +355,11 @@ def update_opencode():
                 effort: {"reasoningEffort": mapped}
                 for effort, mapped in (("low", "low"), ("medium", "medium"),
                                        ("high", "xhigh"), ("xhigh", "xhigh"))
+            }
+        if model_id == "qwen4-35b-a3b":
+            model_config["variants"] = {
+                effort: {"reasoningEffort": mapped}
+                for effort, mapped in metadata["thinkingLevelMap"].items()
             }
         provider_models[model_id] = model_config
 

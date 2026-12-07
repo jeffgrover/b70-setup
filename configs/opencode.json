@@ -10,6 +10,51 @@
         "apiKey": "sk-local"
       },
       "models": {
+        "qwen4-35b-a3b": {
+          "name": "Qwen4-35B-A3B Q4_K_M (128K, q8_0 KV, vision)",
+          "limit": {
+            "context": 131072,
+            "output": 8192
+          },
+          "attachment": true,
+          "reasoning": true,
+          "tool_call": true,
+          "interleaved": {
+            "field": "reasoning_content"
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "variants": {
+            "off": {
+              "reasoningEffort": "none"
+            },
+            "minimal": {
+              "reasoningEffort": "low"
+            },
+            "low": {
+              "reasoningEffort": "low"
+            },
+            "medium": {
+              "reasoningEffort": "high"
+            },
+            "high": {
+              "reasoningEffort": "high"
+            },
+            "xhigh": {
+              "reasoningEffort": "xhigh"
+            },
+            "max": {
+              "reasoningEffort": "xhigh"
+            }
+          }
+        },
         "qwen3.8-27b": {
           "name": "Qwen3.8-27B Q4_K_S (256K, vision)",
           "limit": {
@@ -190,6 +235,42 @@
           "limit": {
             "context": 131072,
             "output": 131072
+          }
+        },
+        "caveling-2-mini-nvfp4": {
+          "name": "Caveling 2 Mini NVFP4 (128K, vision; experimental SYCL)",
+          "attachment": true,
+          "reasoning": true,
+          "tool_call": true,
+          "interleaved": {
+            "field": "reasoning_content"
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 131072,
+            "output": 8192
+          },
+          "variants": {
+            "low": {
+              "reasoningEffort": "low"
+            },
+            "medium": {
+              "reasoningEffort": "medium"
+            },
+            "high": {
+              "reasoningEffort": "high"
+            },
+            "xhigh": {
+              "reasoningEffort": "xhigh"
+            }
           }
         }
       }

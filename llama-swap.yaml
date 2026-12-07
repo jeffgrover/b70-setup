@@ -1,16 +1,31 @@
-# Context policy: leave -c and -ngl unset so llama.cpp starts from model metadata
-# and --fit can tune context size and layer placement to current device memory.
-# Keep host-memory KV spill opt-in: this fork does not budget it during GPU fit.
+# Unified Intel SYCL server. The service enables --fit with a 1024 MiB margin.
+# Qwen4 uses the validated 128K long-context profile. Caveling fixes context and offload.
+# The other eight profiles leave context and GPU layers to fit.
 healthCheckTimeout: 600
 logLevel: info
 logToStdout: "both"
 
 models:
+  # Qwen4 evaluation: mmap lets the loader read the n-gram embedding rows on demand.
+  # The embedded template defaults to high reasoning effort. Use Qwen's thinking sampler.
+  qwen4-35b-a3b:
+    proxy: http://127.0.0.1:9000
+    ttl: 600
+    cmd: >
+      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-intel-unified/build/bin/llama-server
+      -m /home/jeff/.lmstudio/models/lmstudio-community/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M.gguf
+      --mmproj /home/jeff/.lmstudio/models/lmstudio-community/Qwen4-35B-A3B-GGUF/mmproj-Qwen4-35B-A3B-BF16.gguf
+      -dev SYCL0 --load-mode mmap --lazy-mode on
+      -c 131072 -ctk q8_0 -ctv q8_0 -fa auto -b 8192 -ub 2048 --parallel 1
+      --image-min-tokens 1024
+      --jinja --reasoning-format deepseek
+      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --presence-penalty 0 --repeat-penalty 1.0
+      --metrics --host 127.0.0.1 --port 9000 --alias qwen4-35b-a3b"
   qwen3.8-27b:
     proxy: http://127.0.0.1:9000
     ttl: 600
     cmd: >
-      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
+      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-intel-unified/build/bin/llama-server
       -m /home/jeff/.lmstudio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-Q4_K_S.gguf
       --mmproj /home/jeff/.lmstudio/models/unsloth/Qwen3.8-27B-GGUF/mmproj-F16.gguf
       -ctk q8_0 -ctv q8_0
@@ -32,12 +47,12 @@ models:
       --repeat-penalty 1.0
       --alias qwen3.8-27b"
   # Swift 1.5 uses its own GGUF/projector and embedded template, not Qwen weights.
-  # Keep the plain 256K q8 profile; the fork comparison favored it over MTP variants.
+  # The fork comparison favored plain decoding with q8 KV over MTP variants.
   swift-1.5-27b:
     proxy: http://127.0.0.1:9000
     ttl: 600
     cmd: >
-      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
+      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-intel-unified/build/bin/llama-server
       -m /home/jeff/.lmstudio/models/ukisai/Swift-1.5-Qwen3.8-27B-GGUF/Swift-1.5-Qwen3.8-27B-Q4_K_S.gguf
       --mmproj /home/jeff/.lmstudio/models/ukisai/Swift-1.5-Qwen3.8-27B-GGUF/mmproj-Swift-1.5-Qwen3.8-27B-F16.gguf
       -ctk q8_0 -ctv q8_0 -fa on
@@ -54,7 +69,7 @@ models:
     proxy: http://127.0.0.1:9000
     ttl: 600
     cmd: >
-      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
+      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-intel-unified/build/bin/llama-server
       -m /home/jeff/.lmstudio/models/lmstudio-community/flint-GGUF/flint-Q4_K_M.gguf
       -ctk q8_0 -ctv q8_0 -fa on
       -b 2048 -ub 1024 --parallel 1 --n-predict -1 --metrics
@@ -68,7 +83,7 @@ models:
     proxy: http://127.0.0.1:9000
     ttl: 600
     cmd: >
-      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
+      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-intel-unified/build/bin/llama-server
       -m /home/jeff/.lmstudio/models/InternScience/Agents-A1-Q4_K_M-GGUF/Agents-A1-Q4_K_M.gguf
       -ctk f16 -ctv f16
       -fa on
@@ -90,7 +105,7 @@ models:
     proxy: http://127.0.0.1:9000
     ttl: 600
     cmd: >
-      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
+      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-intel-unified/build/bin/llama-server
       -m /home/jeff/.lmstudio/models/bartowski/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-GGUF/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-Q4_K_S.gguf
       -ctk f16 -ctv f16
       -fa on
@@ -109,7 +124,7 @@ models:
     proxy: http://127.0.0.1:9000
     ttl: 600
     cmd: >
-      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
+      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-intel-unified/build/bin/llama-server
       -m /home/jeff/.lmstudio/models/lmstudio-community/Muse-Glimmer-30B-GGUF/muse-glimmer-30B-kquant-17gb.gguf
       --mmproj /home/jeff/.lmstudio/models/lmstudio-community/Muse-Glimmer-30B-GGUF/mmproj-kquant.gguf
       -ctk q8_0 -ctv q8_0
@@ -128,7 +143,7 @@ models:
     proxy: http://127.0.0.1:9000
     ttl: 600
     cmd: >
-      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
+      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-intel-unified/build/bin/llama-server
       -m /home/jeff/.lmstudio/models/lmstudio-community/gemma-4-31B-it-QAT-GGUF/gemma-4-31B-it-QAT-Q4_0.gguf
       --mmproj /home/jeff/.lmstudio/models/lmstudio-community/gemma-4-31B-it-QAT-GGUF/mmproj-gemma-4-31B-it-QAT-BF16.gguf
       -ctk q8_0 -ctv q8_0
@@ -145,10 +160,25 @@ models:
     proxy: http://127.0.0.1:9000
     ttl: 600
     cmd: >
-      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && export GGML_SYCL_ENABLE_GRAPH=0 GGML_SYCL_FA_ONEDNN=1 && exec /home/jeff/Code/intel/llama-inkling-b70/build/bin/llama-server
+      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && export GGML_SYCL_ENABLE_GRAPH=0 GGML_SYCL_FA_ONEDNN=1 && exec /home/jeff/Code/intel/llama-intel-unified/build/bin/llama-server
       -m /home/jeff/.lmstudio/models/ggml-org/Inkling-2-Mini-GGUF/Inkling-2-Mini-IQ4_NL.gguf
       --mmproj /home/jeff/.lmstudio/models/ggml-org/Inkling-2-Mini-GGUF/mmproj-Inkling-2-Mini-BF16.gguf
       -dev SYCL0 -ctk q8_0 -ctv q8_0 -fa on
       -t 8 -tb 8 -b 1024 -ub 256 --parallel 1 --metrics
       --host 127.0.0.1 --port 9000 --jinja
       --alias inkling-2-mini-iq4-nl"
+
+  # Caveling 2 Mini uses the SYCL NVFP4 MoE kernels and fixed full offload.
+  # The B70 sweep favored 4096/1024; keep the BF16 projector and q8 KV at 128K.
+  caveling-2-mini-nvfp4:
+    proxy: http://127.0.0.1:9000
+    ttl: 600
+    cmd: >
+      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && export GGML_SYCL_ENABLE_GRAPH=0 GGML_SYCL_FA_ONEDNN=1 && exec /home/jeff/Code/intel/llama-intel-unified/build/bin/llama-server
+      -m /home/jeff/.lmstudio/models/caveman-so/caveling-2-mini-GGUF/Caveling-2-Mini-NVFP4.gguf
+      --mmproj /home/jeff/.lmstudio/models/caveman-so/caveling-2-mini-GGUF/mmproj-Caveling-2-Mini-BF16.gguf
+      -dev SYCL0 -ngl 999 -fit off --load-mode mmap -c 131072 -ctk q8_0 -ctv q8_0 -fa on
+      -t 8 -tb 8 -b 4096 -ub 1024 --parallel 1 --metrics
+      --host 127.0.0.1 --port 9000 --jinja --reasoning-format auto
+      --temp 1.0 --top-p 1.0
+      --alias caveling-2-mini-nvfp4"

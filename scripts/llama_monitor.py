@@ -17,6 +17,7 @@ import sys
 import termios
 import time
 import tty
+from pathlib import Path
 from collections import deque
 from dataclasses import dataclass, field
 from typing import Any
@@ -144,6 +145,58 @@ class Turn:
 
 
 @dataclass
+class GPUReadings:
+    previous_energy: tuple[str, float, int] | None = None
+
+    def poll(self) -> dict[str, Any]:
+        """Read B70 card power over the refresh interval and actual core clock."""
+        readings: dict[str, Any] = {}
+        for card in Path('/sys/class/drm').glob('card[0-9]*'):
+            if not card.name[4:].isdigit():
+                continue
+            device = card / 'device'
+            try:
+                if ((device / 'vendor').read_text().strip() != '0x8086' or
+                        (device / 'device').read_text().strip() != '0xe223'):
+                    continue
+            except OSError:
+                continue
+
+            def read(path: Path, key: str, divisor: float = 1) -> None:
+                try:
+                    readings[key] = float(path.read_text().strip()) / divisor
+                except (OSError, ValueError):
+                    pass
+
+            read(device / 'tile0/gt0/freq0/act_freq', 'actual_mhz')
+            throttle = device / 'tile0/gt0/freq0/throttle'
+            read(throttle / 'status', 'throttling')
+            try:
+                readings['throttle_reasons'] = (throttle / 'reasons').read_text().strip()
+            except OSError:
+                pass
+            for hwmon in device.glob('hwmon/hwmon*'):
+                read(hwmon / 'power1_cap', 'cap_w', 1e6)
+                try:
+                    energy = int((hwmon / 'energy1_input').read_text().strip())
+                    now = time.monotonic()
+                    identity = str(hwmon.resolve())
+                    previous = self.previous_energy
+                    self.previous_energy = (identity, now, energy)
+                    if previous and previous[0] == identity:
+                        elapsed, delta = now - previous[1], energy - previous[2]
+                        if elapsed >= 0.1 and delta >= 0:
+                            readings['power_w'] = delta / elapsed / 1e6
+                except (OSError, ValueError):
+                    self.previous_energy = None
+                if 'power_w' not in readings:
+                    read(hwmon / 'power1_average', 'power_w', 1e6)
+            return readings
+        self.previous_energy = None
+        return readings
+
+
+@dataclass
 class Monitor:
     server_url: str
     swap_url: str
@@ -158,6 +211,7 @@ class Monitor:
     previous_slot_prompt: int | None = None
     previous_slot_generated: int | None = None
     previous_slot_poll: float | None = None
+    gpu: GPUReadings = field(default_factory=GPUReadings)
 
     def get(self, path: str, base_url: str | None = None) -> Any:
         return fetch_json(f"{(base_url or self.server_url).rstrip('/')}{path}", self.timeout)
@@ -293,6 +347,7 @@ class Monitor:
             overall = "NOMINAL"
 
         return {
+            "gpu": self.gpu.poll(),
             "now": time.strftime("%Y-%m-%d %H:%M:%S"),
             "metrics": metrics,
             "rates": rates,
@@ -329,6 +384,22 @@ def render(monitor: Monitor, snapshot: dict[str, Any], color: bool = True) -> st
     rates = snapshot["rates"]
     rate_sources = snapshot["rate_sources"]
     model = snapshot["model"]
+    gpu = snapshot.get("gpu", {})
+    power = f"{gpu['power_w']:.1f} W" if 'power_w' in gpu else 'sampling / unavailable'
+    if 'cap_w' in gpu:
+        power += f"   (cap {gpu['cap_w']:.0f} W)"
+    clock = f"{gpu['actual_mhz'] / 1000:.2f} GHz actual" if 'actual_mhz' in gpu else 'unavailable'
+    throttling = ('Y' if gpu['throttling'] else 'N') if 'throttling' in gpu else 'unavailable'
+    reasons = gpu.get('throttle_reasons') or 'unavailable'
+    reason_names = {
+        'pl1': 'power limit PL1', 'pl2': 'power limit PL2',
+        'pl4': 'power limit PL4', 'thermal': 'GPU thermal',
+        'prochot': 'PROCHOT', 'ratl': 'average thermal limit',
+        'vr_tdc': 'VR current limit', 'vr_thermalert': 'VR thermal alert',
+        'none': 'none',
+    }
+    reasons = ', '.join(reason_names.get(reason, reason)
+                        for reason in reasons.replace(',', ' ').split())
 
     def paint(code: str, value: str) -> str:
         return f"\033[{code}m{value}\033[0m" if color else value
@@ -401,6 +472,8 @@ def render(monitor: Monitor, snapshot: dict[str, Any], color: bool = True) -> st
             kv("server", "OK" if snapshot["server_ok"] else "ERROR"),
         ),
         columns(kv("state", model_state), kv("requests", f"{processing} active / {deferred} deferred")),
+        columns(kv("GPU power", power), kv("throttling", throttling)),
+        columns(kv("GPU clock", clock), kv("reason", reasons)),
         section("REQUEST"),
         columns(kv("activity", activity), kv("phase", phase if monitor.active_turn else "IDLE")),
         section("THROUGHPUT"),
@@ -464,6 +537,9 @@ def main() -> int:
         parser.error("--interval and --timeout must be positive")
 
     monitor = Monitor(args.server_url, args.swap_url, args.timeout)
+    monitor.gpu.poll()  # Prime the energy counter for the first rendered refresh.
+    if args.once:
+        time.sleep(0.25)
     first = True
     try:
         while True:

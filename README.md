@@ -4,6 +4,20 @@ Single-port OpenAI-compatible chat-completions endpoint at `http://127.0.0.1:808
 
 As of November 27, the active registry runs the experimental Inkling-enabled SYCL fork and keeps one profile per model. The Qwen3.8, Swift 1.5, and Nemotron duplicate variants were compared on that build; the plain profiles were fastest in a matched 128-token run. See the [fork switch and variant comparison](docs/benchmarks/2026-11-27-llama-swap-fork/README.md). Older variant measurements below are retained as history and those aliases are no longer registered.
 
+## llama.cpp consolidation plan
+
+The unified Intel SYCL server builds from the Inkling fork at `06186cea7` (November 28) and upstream llama.cpp at `d27064223` (December 6). The resolved merge is in the local `llama-intel-unified/` checkout on `codex/upstream-intel-consolidation` and awaits a commit. It combines upstream Qwen4 tokenizer and chat handling with the fork's Inkling and B70 kernels. The build includes oneMKL, oneDNN, Level Zero and XMX. The embedded web UI assets were unavailable during the build. OpenVINO support requires a separate model and device evaluation.
+
+The on-disk [llama-swap registry](llama-swap.yaml) points all nine previous aliases and the new `qwen4-35b-a3b` alias at `llama-intel-unified/build/bin/llama-server`. The nine existing profiles keep their previous model flags. Eight use automatic context and layer fitting. Qwen4 and Caveling both loaded at 128K with their vision projectors and full offload requested; image input passed for both. The installed llama-swap service reads this file at startup and has not been reloaded; the other migrated aliases still need individual runtime checks.
+
+Qwen4 is configured for 131,072 tokens (128K) with Q8_0 KV, one slot, automatic flash attention, 8192/2048 batching and the local BF16 vision projector. The Q4_K_M GGUF has a 13.11 GiB `per_layer_token_embd.weight` table and 20.48 GiB of other tensors. `--load-mode mmap --lazy-mode on` lets llama.cpp read the needed table rows on demand. A direct `-ngl 999` startup at 128K reported 24.5 GiB resident on the 31.77 GiB B70. The service can place the layers using its memory-fitting policy. `--mlock` controls host page locking and the service has an 8 MiB memlock limit; it is not required for lazy n-gram row loading. The profile requests 1,024 minimum image tokens for grounding and follows the embedded template's default high reasoning effort and the publisher's [thinking-mode sampler](https://huggingface.co/Qwen/Qwen4-35B-A3B#best-practices).
+
+The Qwen4 and Caveling measurements and image checks are recorded in the [December 6 benchmark report](docs/benchmarks/2026-12-06-qwen4-baseline/README.md). Compare Inkling text, long-context behavior and quality with the previous server. Check the other migrated aliases with their saved settings. For comparison or rollback, the previous builds are `llama-inkling-b70-next/build/bin/llama-server` for Inkling and Caveling and `llama-inkling-b70/build/bin/llama-server` for the other seven existing aliases.
+
+**Keep checking upstream at each llama.cpp update.** When the required fork changes have landed, repeat the Qwen4 and Inkling checks on an upstream-only SYCL build. Retire the local merge once that build passes on the B70.
+
+The December 6 LM Studio evaluation provides a Qwen4 reference for the optimization sweep. Across 28 completed OpenCode turns it averaged 32.05 tok/s during decode and 27.99 generated tok/s over elapsed time. The Qwen3.8-27B control has separate historical SYCL prefill and decode measurements for build regression checks. [Baseline settings, per-turn data and comparison method](docs/benchmarks/2026-12-06-qwen4-baseline/README.md)
+
 See the [B70 agentic LLM tuning report](docs/b70-agentic-tuning-report.pdf) for the earlier profiling history, before/after client comparison, charts, subjective scores, and recommended operating procedure. The self-contained [HTML source](docs/b70-agentic-tuning-report.html) is included alongside the PDF.
 
 The November 25 Inkling comparison uses the official IQ4_NL checkpoint and llama.cpp `244640b7f` (build 3822). On the B70 it measured 93.59 tok/s for 512-token prefill, 45.83 tok/s for 8K prefill, and 15.75 tok/s for decode from empty context. At 8K depth, the B70 reached 4.50 tok/s and the M2 Max reached 25.57 tok/s on the same GGUF and revision. The B70's live Inkling profile uses 128K context, `q8_0` KV, and 512/128 batching. [November 25 measurements and settings](docs/benchmarks/2026-11-25/studio-comparison.md)
@@ -43,11 +57,13 @@ Only one llama-server runs at a time. First request to a different model trigger
 
 | Model | Path | Quant | Context | Recorded VRAM |
 |---|---|---|---|---|
+| `qwen4-35b-a3b` | `~/.lmstudio/models/lmstudio-community/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M.gguf` + BF16 projector | Q4_K_M | 128 K (q8_0 KV, vision checked) | 24.6 GiB (128K image request) |
 | `qwen3.8-27b` | `~/.lmstudio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-Q4_K_S.gguf` + `mmproj-F16.gguf` | Q4_K_S | 256 K (q8_0 KV) | ~24.2 GiB (78%) |
 | `swift-1.5-27b` | `~/.lmstudio/models/ukisai/Swift-1.5-Qwen3.8-27B-GGUF/Swift-1.5-Qwen3.8-27B-Q4_K_S.gguf` + `mmproj-Swift-1.5-Qwen3.8-27B-F16.gguf` | Q4_K_S | 256 K (q8_0 KV) | ~27.2 GiB (October 7 shallow vision/tool check) |
 | `flint` | `~/.lmstudio/models/lmstudio-community/flint-GGUF/flint-Q4_K_M.gguf` | Q4_K_M | 96 K (q8_0 KV; current evaluation profile) | 40B GGUF; prior 32K f16 and 64K q8 runs in October 27 report |
 | `agents-a1` | `~/.lmstudio/models/InternScience/Agents-A1-Q4_K_M-GGUF/Agents-A1-Q4_K_M.gguf` | Q4_K_M | 256 K (f16 KV) | ~25.7 GiB (October text stress) |
 | `inkling-2-mini-iq4-nl` | `~/.lmstudio/models/ggml-org/Inkling-2-Mini-GGUF/Inkling-2-Mini-IQ4_NL.gguf` + BF16 projector | IQ4_NL | 128 K (q8_0 KV) | ~15 GiB observed at 8K with the earlier quant; 128K peak not measured |
+| `caveling-2-mini-nvfp4` | `~/.lmstudio/models/caveman-so/caveling-2-mini-GGUF/Caveling-2-Mini-NVFP4.gguf` + BF16 projector | NVFP4 | 128 K (q8_0 KV, fixed) | 21.2 GiB (128K image request, 4096/1024) |
 | `nemotron-3.5-lightning` | `~/.lmstudio/models/bartowski/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-GGUF/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-Q4_K_S.gguf` | Q4_K_S | 256 K (f16 KV) | ~24.3 GB |
 | `muse-glimmer-30b` | `~/.lmstudio/models/lmstudio-community/Muse-Glimmer-30B-GGUF/muse-glimmer-30B-kquant-17gb.gguf` + `mmproj-kquant.gguf` | K-Quant-17GB | 128 K (q8_0 KV) | ~18.6 GB |
 | `gemma-4-31b-qat` | `~/.lmstudio/models/lmstudio-community/gemma-4-31B-it-QAT-GGUF/gemma-4-31B-it-QAT-Q4_0.gguf` | Q4_0 QAT | 128 K (q8_0 KV) | ~20 GB |
