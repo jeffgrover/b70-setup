@@ -34,40 +34,25 @@
           }
         },
         {
-          "id": "qwen3.8-27b",
-          "contextWindow": 262144,
-          "maxTokens": 262144,
-          "name": "Qwen3.8-27B Q4_K_S (256K, vision)",
+          "id": "swift-qwen4-35b-a3b",
+          "contextWindow": 131072,
+          "maxTokens": 8192,
+          "name": "Swift Qwen4-35B-A3B GSQ-RCO IQ3_S (128K, vision)",
           "reasoning": true,
           "input": [
             "text",
             "image"
           ],
           "compat": {
-            "supportsDeveloperRole": true,
-            "supportsReasoningEffort": true
-          }
-        },
-        {
-          "id": "swift-1.5-27b",
-          "contextWindow": 262144,
-          "maxTokens": 262144,
-          "name": "Swift 1.5 Qwen3.8-27B Q4_K_S (256K, vision)",
-          "reasoning": true,
-          "input": [
-            "text",
-            "image"
-          ],
-          "compat": {
-            "supportsDeveloperRole": false,
-            "supportsReasoningEffort": true
+            "supportsReasoningEffort": true,
+            "supportsDeveloperRole": true
           },
           "thinkingLevelMap": {
-            "off": "none",
+            "off": "off",
             "minimal": "low",
             "low": "low",
-            "medium": "medium",
-            "high": "xhigh",
+            "medium": "high",
+            "high": "high",
             "xhigh": "xhigh",
             "max": "xhigh"
           }
@@ -77,16 +62,6 @@
           "contextWindow": 98304,
           "maxTokens": 98304,
           "name": "Recursive Flint 40B Q4_K_M (96K q8_0 evaluation)",
-          "reasoning": true,
-          "input": [
-            "text"
-          ]
-        },
-        {
-          "id": "agents-a1",
-          "name": "Agents-A1 Q4_K_M (256K)",
-          "contextWindow": 262144,
-          "maxTokens": 262144,
           "reasoning": true,
           "input": [
             "text"

@@ -2,17 +2,23 @@
 
 Single-port OpenAI-compatible chat-completions endpoint at `http://127.0.0.1:8080/v1`, backed by `llama.cpp` (SYCL/Level-Zero → XMX) and fronted by `llama-swap` for transparent model switching. Used by `opencode` and `pi`.
 
-As of November 27, the active registry runs the experimental Inkling-enabled SYCL fork and keeps one profile per model. The Qwen3.8, Swift 1.5, and Nemotron duplicate variants were compared on that build; the plain profiles were fastest in a matched 128-token run. See the [fork switch and variant comparison](docs/benchmarks/2026-11-27-llama-swap-fork/README.md). Older variant measurements below are retained as history and those aliases are no longer registered.
+The active registry keeps one profile per model on the unified Intel SYCL build. The [November 27 fork comparison](docs/benchmarks/2026-11-27-llama-swap-fork/README.md) records the earlier Qwen3.8, Swift 1.5, and Nemotron variant tests.
 
 ## llama.cpp consolidation plan
 
-The unified Intel SYCL server builds from the Inkling fork at `06186cea7` (November 28) and upstream llama.cpp at `d27064223` (December 6). The resolved merge is in the local `llama-intel-unified/` checkout on `codex/upstream-intel-consolidation` and awaits a commit. It combines upstream Qwen4 tokenizer and chat handling with the fork's Inkling and B70 kernels. The build includes oneMKL, oneDNN, Level Zero and XMX. The embedded web UI assets were unavailable during the build. OpenVINO support requires a separate model and device evaluation.
+The unified Intel SYCL server starts from merge `3113d3454` in the local `llama-intel-unified/` checkout on `codex/upstream-intel-consolidation`. It combines upstream llama.cpp `d27064223` with the Inkling fork at `06186cea7`. The build includes oneMKL, oneDNN, Level Zero and XMX.
 
-The on-disk [llama-swap registry](llama-swap.yaml) points all nine previous aliases and the new `qwen4-35b-a3b` alias at `llama-intel-unified/build/bin/llama-server`. The nine existing profiles keep their previous model flags. Eight use automatic context and layer fitting. Qwen4 and Caveling both loaded at 128K with their vision projectors and full offload requested; image input passed for both. The installed llama-swap service reads this file at startup and has not been reloaded; the other migrated aliases still need individual runtime checks.
+The [llama-swap registry](llama-swap.yaml) points at `llama-intel-unified/build/bin/llama-server`. The base Qwen4, Swift Qwen4 and Caveling profiles use 128K context. Caveling fixes full GPU offload. The remaining profiles use automatic context and layer fitting.
 
 Qwen4 is configured for 131,072 tokens (128K) with Q8_0 KV, one slot, automatic flash attention, 8192/2048 batching and the local BF16 vision projector. The Q4_K_M GGUF has a 13.11 GiB `per_layer_token_embd.weight` table and 20.48 GiB of other tensors. `--load-mode mmap --lazy-mode on` lets llama.cpp read the needed table rows on demand. A direct `-ngl 999` startup at 128K reported 24.5 GiB resident on the 31.77 GiB B70. The service can place the layers using its memory-fitting policy. `--mlock` controls host page locking and the service has an 8 MiB memlock limit; it is not required for lazy n-gram row loading. The profile requests 1,024 minimum image tokens for grounding and follows the embedded template's default high reasoning effort and the publisher's [thinking-mode sampler](https://huggingface.co/Qwen/Qwen4-35B-A3B#best-practices).
 
-The Qwen4 and Caveling measurements and image checks are recorded in the [December 6 benchmark report](docs/benchmarks/2026-12-06-qwen4-baseline/README.md). Compare Inkling text, long-context behavior and quality with the previous server. Check the other migrated aliases with their saved settings. For comparison or rollback, the previous builds are `llama-inkling-b70-next/build/bin/llama-server` for Inkling and Caveling and `llama-inkling-b70/build/bin/llama-server` for the other seven existing aliases.
+`swift-qwen4-35b-a3b` uses the same 128K SYCL profile with the Swift GSQ-RCO IQ3_S weights. llama.cpp opens shard 1 and discovers the BF16 n-gram table in shard 2. Both shards and the BF16 vision projector belong in the same model directory. The Pi and OpenCode profiles advertise an 8,192-token output limit and map reasoning effort to the shipped template. [Swift model card](https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF)
+
+The [December 6 benchmark report](docs/benchmarks/2026-12-06-qwen4-baseline/README.md) records the original unified build's Qwen4 and Caveling performance and image checks.
+
+The December 12 checkout adds upstream fixes for Qwen4 fused QKV and large SYCL launches, SYCL top-k masking, Inkling's large `GET_ROWS` launches, and NVFP4 decode. The five commits bring the unified branch to `1ba34e8ff`. The Inkling fork's remote branch was still at `06186cea7`. [Qwen4 QKV](https://github.com/ggml-org/llama.cpp/pull/33853), [SYCL conversion](https://github.com/ggml-org/llama.cpp/pull/33696), [top-k mask](https://github.com/ggml-org/llama.cpp/pull/33697), [Inkling GET_ROWS](https://github.com/ggml-org/llama.cpp/pull/33657), [NVFP4](https://github.com/ggml-org/llama.cpp/pull/32981)
+
+The `build` link selects `build-sycl-20261212`. The preceding unified runtime is in `build-before-20261212`. Swift loaded all 42 layers on the B70 at 128K and passed a 6,306-token retrieval prompt, an image color check, and a parsed tool call. Base Qwen4, Inkling, and Caveling passed inference checks. The B70 also passed all 56 targeted operator cases for top-k masking, large row gathers, large conversions, and NVFP4 decode.
 
 **Keep checking upstream at each llama.cpp update.** When the required fork changes have landed, repeat the Qwen4 and Inkling checks on an upstream-only SYCL build. Retire the local merge once that build passes on the B70.
 
@@ -58,17 +64,15 @@ Only one llama-server runs at a time. First request to a different model trigger
 | Model | Path | Quant | Context | Recorded VRAM |
 |---|---|---|---|---|
 | `qwen4-35b-a3b` | `~/.lmstudio/models/lmstudio-community/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M.gguf` + BF16 projector | Q4_K_M | 128 K (q8_0 KV, vision checked) | 24.6 GiB (128K image request) |
-| `qwen3.8-27b` | `~/.lmstudio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-Q4_K_S.gguf` + `mmproj-F16.gguf` | Q4_K_S | 256 K (q8_0 KV) | ~24.2 GiB (78%) |
-| `swift-1.5-27b` | `~/.lmstudio/models/ukisai/Swift-1.5-Qwen3.8-27B-GGUF/Swift-1.5-Qwen3.8-27B-Q4_K_S.gguf` + `mmproj-Swift-1.5-Qwen3.8-27B-F16.gguf` | Q4_K_S | 256 K (q8_0 KV) | ~27.2 GiB (October 7 shallow vision/tool check) |
+| `swift-qwen4-35b-a3b` | `~/.lmstudio/models/ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF/` (two IQ3_S shards + BF16 projector) | GSQ-RCO IQ3_S | 128 K (q8_0 KV, vision checked) | 14.06 GiB model buffer at full offload |
 | `flint` | `~/.lmstudio/models/lmstudio-community/flint-GGUF/flint-Q4_K_M.gguf` | Q4_K_M | 96 K (q8_0 KV; current evaluation profile) | 40B GGUF; prior 32K f16 and 64K q8 runs in October 27 report |
-| `agents-a1` | `~/.lmstudio/models/InternScience/Agents-A1-Q4_K_M-GGUF/Agents-A1-Q4_K_M.gguf` | Q4_K_M | 256 K (f16 KV) | ~25.7 GiB (October text stress) |
 | `inkling-2-mini-iq4-nl` | `~/.lmstudio/models/ggml-org/Inkling-2-Mini-GGUF/Inkling-2-Mini-IQ4_NL.gguf` + BF16 projector | IQ4_NL | 128 K (q8_0 KV) | ~15 GiB observed at 8K with the earlier quant; 128K peak not measured |
 | `caveling-2-mini-nvfp4` | `~/.lmstudio/models/caveman-so/caveling-2-mini-GGUF/Caveling-2-Mini-NVFP4.gguf` + BF16 projector | NVFP4 | 128 K (q8_0 KV, fixed) | 21.2 GiB (128K image request, 4096/1024) |
 | `nemotron-3.5-lightning` | `~/.lmstudio/models/bartowski/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-GGUF/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-Q4_K_S.gguf` | Q4_K_S | 256 K (f16 KV) | ~24.3 GB |
 | `muse-glimmer-30b` | `~/.lmstudio/models/lmstudio-community/Muse-Glimmer-30B-GGUF/muse-glimmer-30B-kquant-17gb.gguf` + `mmproj-kquant.gguf` | K-Quant-17GB | 128 K (q8_0 KV) | ~18.6 GB |
 | `gemma-4-31b-qat` | `~/.lmstudio/models/lmstudio-community/gemma-4-31B-it-QAT-GGUF/gemma-4-31B-it-QAT-Q4_0.gguf` | Q4_0 QAT | 128 K (q8_0 KV) | ~20 GB |
 
-October text-stress VRAM entries report whole-device usage before cleanup, including driver/background allocations; the plain Swift row is only a shallow vision/tool check. Flint's 96K q8 profile is the current evaluation setting; the October 27 comparative results cover 32K f16 and 64K q8, not this profile. The other entries are earlier observations under different workloads. None is a peak guarantee. October 1 end-of-run free memory was about 5.7 GiB for Qwen f16/MTP, 3.4 GiB for Qwen q8/MTP, and 6.2 GiB for Agents-A1. October 7 Swift had about 4.4 GiB free on f16/MTP and only 1.6 GiB on q8/MTP. Projectors were loaded and Swift recognized a logo at shallow context, but image-at-full-context/video stress was not tested. Prefer f16 when 128K is enough; keep competing GPU workloads out of the 256K MTP profile, and use the plain profile or reduce microbatching if more headroom is needed.
+Recorded VRAM figures come from the workloads indicated in the table and can vary with prompt length and concurrent GPU use. The October 27 Flint comparisons measured 32K f16 and 64K q8 profiles.
 
 GGUFs live under `~/.lmstudio/models/` so LM Studio sees them too — both stacks coexist.
 
@@ -136,7 +140,7 @@ The real-text MTP sweep used the production Qwen profiles, three workloads with 
 
 The selected f16 combination improves mean generation by about 12% and lowers warm request time by about 13% versus the old configuration. This combines build, batch, and draft-horizon changes. On the candidate, f16 with three drafts averaged 27.84 t/s; q8 with two averaged 28.78 t/s, nearly tied with one. Horizons remain workload-dependent; four drafts were slower than non-speculative decoding on both cache types.
 
-Current tuning uses `-b 4096 -ub 1024` for `qwen3.8-27b` and `agents-a1`. The active Qwen3.8, Swift 1.5, and Nemotron aliases use their plain, non-MTP profiles; MTP variants remain documented only in the historical benchmark notes. Larger batches chiefly help long uncached prompt ingestion and increase working-buffer demand. Keep normal oneDNN dispatch, runtime graphs disabled, polling unchanged, and `--parallel 1`.
+The October tuning used `-b 4096 -ub 1024` for Qwen3.8 and Agents-A1. Larger batches helped long uncached prompt ingestion and increased working-buffer demand. The tests used normal oneDNN dispatch, disabled runtime graphs, and used `--parallel 1`.
 
 Near-limit 128K/256K text memory checks and seven profiles' proxy tool round trips passed. They do not establish image/video headroom, complete-answer quality, full-agent performance, or the best MTP horizon at deeply occupied context. One wider two-sequence sparse-mask attention test failed; production-relevant dense cases passed. Sparse attention remains disabled. See the [full report](docs/benchmarks/2026-10-01/README.md) and [152 recorded measurements/checks](docs/benchmarks/2026-10-01/results.jsonl) for methods, historical controls, variability, and rollback.
 
@@ -249,23 +253,18 @@ separately and is not part of this comparison.
 
 ### Choosing a model
 
-- Prefer `agents-a1` for substantial coding, research, and tool-driven work. It combines 35B-class capacity, verified native tool use, and a 256K context. An earlier server run recorded about 81.6 t/s sustained generation; October's separate short direct benchmark measured 100.15 t/s at empty KV and 61.62 t/s at 64K depth. It can spend many tokens reasoning, so simple tasks may take longer than its raw token rate suggests.
-- Use `gemma-4-e4b` for quick questions, summaries, transformations, and routine edits. Its small VRAM footprint and earlier measurements of 1710 t/s prompt processing and 76.5 t/s generation make it the fast path when the task does not need a larger model; it was not newly throughput-profiled in October.
-- Use `qwen3.6-35b-a3b` as the balanced general-purpose option. Its Unsloth UD-Q4_K_S quant is the fastest large Qwen configuration measured here so far, and its projector, developer-role handling, reasoning extraction, and tool calls are validated.
-- Use `qwen3.8-27b` for Qwen3.8. It retains 256K context with q8 KV and was the fastest Qwen profile in the November 27 fork comparison. The 128K f16/MTP alias and the 256K MTP alias are unregistered; earlier paired October results remain in the history sections.
-- Use `swift-1.5-27b` for Swift 1.5. It retains 256K context with q8 KV and was fastest among the three Swift profiles in the same short comparison. Use low effort for brief answers; the run measured throughput, not task quality.
+- Use `swift-qwen4-35b-a3b` for Swift Qwen4 or `qwen4-35b-a3b` for the base Qwen4. Both accept image input and use a 128K context.
 - Use `nemotron-3.5-lightning` for NVIDIA's text-only reasoning and agent model. Its plain profile was slightly faster than MTP in the November 27 run, consistent with earlier local tests where MTP was slower and sometimes stopped progressing.
 - Try `muse-glimmer-30b` for agentic and multimodal work. Its profile includes the perception projector, native ATEM tool-call parsing, reasoning extraction, and the model authors' sampling defaults. Generation is usable at about 24.2 t/s, though prompt ingestion was relatively slow in the first local test.
-- Keep `glm-4.7-flash` as an independent second opinion.
 
 Plain single-token generation remains largely bandwidth/attention-bound and slows as the context fills. Larger batching mainly improves prompt processing; MTP can improve output throughput when enough drafts are accepted. A prompt-processing gain should not be read as an equal generation-rate improvement.
 
-Qwen3.6-35B-A3B tuning notes:
+Historical Qwen3.6-35B-A3B tuning notes:
 
 - The previous LM Studio Q4_K_M quant validated at 262K q8 KV and left about 8.7 GiB free on the B70. It measured `37.2 t/s` with q8 KV and `40.1 t/s` with f16 KV; flash attention was required.
-- The active alias now targets Unsloth's UD-Q4_K_S quant and attaches its F32 multimodal projector. It keeps q8 KV to preserve the 256K agent context. The profile validated at about 24.3 GB VRAM, leaving roughly 7.7 GB free, and produced 55.0 t/s in the first short tool-call test.
+- The later profile used Unsloth's UD-Q4_K_S quant, an F32 projector, and q8 KV for 256K context. It validated at about 24.3 GB VRAM, leaving roughly 7.7 GB free, and produced 55.0 t/s in the first short tool-call test.
 
-Qwen3.8-27B tuning and usage notes:
+Historical Qwen3.8-27B tuning notes:
 
 - [Qwen3.8-27B](https://huggingface.co/unsloth/Qwen3.8-27B-GGUF) is a dense native vision-language model with 27B parameters, 64 layers, and a repeating hybrid layout of three Gated DeltaNet blocks followed by one full-attention block. It has a native 262,144-token context and can be extended toward 1M with YaRN; the standard profiles stay at the native limit, while `-think` deliberately trades half the context for f16 KV.
 - The selected Q4_K_S GGUF is 16,121,359,328 bytes and attaches the 927,607,488-byte F16 vision projector. Across the 16 full-attention layers, f16 KV consumes exactly 64 KiB per token (`16 layers × 4 KV heads × 256 dimensions × K/V × 2 bytes`): 8 GiB at 128K or 16 GiB at 256K. The 256K profiles therefore use q8_0 KV, whose scale metadata brings the actual target cache to 8.5 GiB. The MTP drafter has a separate default-f16 cache: 0.5 GiB at 128K or 1 GiB at 256K. The two MTP profiles have similar, not identical, cache footprints.
@@ -280,7 +279,7 @@ Qwen3.8-27B tuning and usage notes:
 - Do not use `reasoning_effort=none` with this GGUF/template as a latency shortcut. In a direct control at presence penalty 0, it spent the full 2,200-token allowance in `reasoning_content` and returned no final answer. `low` is the verified short-reasoning setting; the hard `--reasoning-budget` remains the reliable upper bound.
 - Required-tool and complete tool-result round trips returned parsed `tool_calls`, separate `reasoning_content`, and a correct final answer with `reasoning_effort=low`. The F16 projector correctly identified the local llama.cpp logo, Pi returned the exact requested sentinel, and a real OpenCode run completed its `read` call and final response through the MTP alias.
 
-Swift 1.5 tuning and usage notes:
+Historical Swift 1.5 tuning notes:
 
 - [Swift 1.5](https://huggingface.co/ukisai/Swift-1.5-Qwen3.8-27B-GGUF) is a reasoning-compression fine-tune of Qwen3.8-27B. The local Q4_K_S model and F16 vision projector match the publisher's SHA-256 values; see [file provenance](docs/benchmarks/2026-10-07/model-provenance.json). Both files retain a stale `Miroslav 1.0` metadata label. The verified filenames/checksums identify this release; the label is not a reason to edit the weights.
 - This GGUF retains one NextN/MTP block, with a Q4_0 projection rather than the base Qwen GGUF's Q8_0. Its mixed tensor quantization and embedded template also differ. Swift therefore gets separate profiles and its own draft-horizon sweep, not a replacement of existing Qwen aliases.
@@ -288,7 +287,7 @@ Swift 1.5 tuning and usage notes:
 - Swift's template accepts `low`, `medium`, and `xhigh` (default), not literal `high`. Generated Pi metadata maps high/xhigh/max to xhigh and minimal to low; OpenCode gets explicit low/medium/xhigh variants with high mapped to xhigh. Use low for latency-sensitive requests. Pi conservatively uses system messages because the embedded template lacks a developer branch; native llama.cpp's developer-to-system mapping preserved instructions in the old/new controls. Pi off sends `none`, but the actual v1 probe still emitted reasoning; it is not a reliable no-thinking switch. A client effort setting does not replace the hard server reasoning ceiling.
 - Publisher-reported token savings are not a local Q4_K_S quality or whole-agent speed guarantee. Bounded throughput, complete-answer checks, and vision/tool compatibility are recorded separately in the [October 7 report](docs/benchmarks/2026-10-07/README.md). The weights use Swift Open License v1 and remain outside Git.
 
-Agents-A1 tuning and usage notes:
+Historical Agents-A1 tuning notes:
 
 - [Agents-A1](https://internscience.github.io/Agents-A1/) is a Qwen3.5-architecture 35B-A3B hybrid MoE trained for long-horizon tool use. Its full 35B weight set must still reside in memory even though roughly 3B parameters are active per token. The 262K f16 profile's October near-limit text check used about 25.7 GiB of device memory before cleanup, leaving about 6.2 GiB free, including background/driver usage; this is not a measured peak.
 - The default profile keeps thinking enabled and separates it into the OpenAI-compatible `reasoning_content` field. Do not give this model tiny output limits: a trivial arithmetic smoke test consumed 278 completion tokens before producing its three-character final answer. The reported 45K-token training trajectories span reasoning, tool calls, observations, and multiple turns; they do not imply that each response should be a 45K-token monologue.
@@ -533,22 +532,8 @@ Config: `~/.config/opencode/opencode.json` — provider `local-b70`; the existin
 
 ```bash
 opencode                                     # interactive TUI, default model
-opencode -m local-b70/qwen3.6-35b-a3b        # interactive TUI, balanced Qwen MoE
-opencode -m local-b70/qwen3.8-27b             # interactive TUI, stable Qwen3.8 profile
-opencode -m local-b70/swift-1.5-27b           # interactive TUI, Swift non-MTP fallback
-opencode -m local-b70/agents-a1               # interactive TUI, long-horizon agent model
-opencode -m local-b70/nemotron-3.5-lightning  # interactive TUI, stable Nemotron profile
-opencode -m local-b70/muse-glimmer-30b        # interactive TUI, agentic + vision model
-opencode -m local-b70/gemma-4-e4b            # interactive TUI, gemma
-opencode -m local-b70/glm-4.7-flash          # interactive TUI, GLM
-opencode run "summarize this file" @file.py  # one-shot, default model
-opencode run -m local-b70/qwen3.6-35b-a3b "..." # one-shot, balanced Qwen MoE
-opencode run -m local-b70/qwen3.8-27b "..."  # one-shot, stable Qwen3.8
-opencode run -m local-b70/agents-a1 "..."    # one-shot, long-horizon agent model
-opencode run -m local-b70/nemotron-3.5-lightning "..." # one-shot, Nemotron
-opencode run -m local-b70/muse-glimmer-30b "..." # one-shot, Muse Glimmer
-opencode run -m local-b70/gemma-4-e4b "..."  # one-shot, gemma
-opencode run -m local-b70/glm-4.7-flash "..." # one-shot, GLM
+opencode -m local-b70/swift-qwen4-35b-a3b
+opencode run -m local-b70/qwen4-35b-a3b "Summarize this file" @file.py
 ```
 
 Inside the TUI, `/model` switches between the configured `local-b70` models transparently.
@@ -558,15 +543,8 @@ Inside the TUI, `/model` switches between the configured `local-b70` models tran
 Config: `~/.pi/agent/models.json` — provider `local-b70`, all active llama-swap models listed.
 
 ```bash
-pi --provider local-b70 --model qwen3.6-35b-a3b
-pi --provider local-b70 --model qwen3.8-27b
-pi --provider local-b70 --model swift-1.5-27b
-pi --provider local-b70 --model agents-a1
-pi --provider local-b70 --model nemotron-3.5-lightning
-pi --provider local-b70 --model muse-glimmer-30b
-pi --provider local-b70 --model gemma-4-e4b -p "one-shot prompt"
-pi --provider local-b70 --model glm-4.7-flash -p "one-shot prompt"
-pi --provider local-b70 --model ripple-65b-preview
+pi --provider local-b70 --model swift-qwen4-35b-a3b
+pi --provider local-b70 --model qwen4-35b-a3b -p "One-shot prompt"
 ```
 
 `pi config` opens a TUI for enabling/disabling extensions.
@@ -587,7 +565,7 @@ It updates:
 | Pi agent auth | `~/.pi/agent/auth.json` |
 | opencode provider and per-model context/output limits | `~/.config/opencode/opencode.json` |
 
-For both clients, context and maximum-output limits are set from each model profile's `-c` or `--ctx-size` value. Existing per-model fields are preserved; maintained metadata exposes reasoning, tool use, and the appropriate text/vision modalities for Qwen, Flint, Agents-A1, Nemotron, and Muse. The command also removes the retired Qwen 27B and Nemotron IDs from old local-provider entries. Run it after adding, renaming, removing, or changing a model.
+For both clients, the context is set from explicit `-c` or `--ctx-size` values, with 128K used for profiles that rely on runtime fitting. The Qwen4 profiles set an 8,192-token client output limit. Maintained metadata exposes reasoning, tool use, and the supported input modalities. The command removes retired IDs from old provider entries. Run it after adding, renaming, removing, or changing a model.
 
 The repository keeps sanitized snapshots in `configs/pi-models.json` and `configs/opencode.json`. Refresh them from the live registry before committing configuration changes:
 
@@ -627,7 +605,7 @@ OPENCODE_CONFIG="$PWD/configs/opencode.json" \
 
 | | |
 |---|---|
-| llama.cpp build | `~/Code/intel/llama.cpp/build/bin/` |
+| llama.cpp build | `~/Code/intel/llama-intel-unified/build/bin/` |
 | llama-swap binary | `~/Code/intel/bin/llama-swap` |
 | llama-swap config | `~/Code/intel/llama-swap.yaml` |
 | Standalone Qwen3.8 thinking-profile launcher | `~/Code/intel/start_server.sh` (stop llama-swap first) |

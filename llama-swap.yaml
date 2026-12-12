@@ -1,6 +1,6 @@
 # Unified Intel SYCL server. The service enables --fit with a 1024 MiB margin.
-# Qwen4 uses the validated 128K long-context profile. Caveling fixes context and offload.
-# The other eight profiles leave context and GPU layers to fit.
+# Qwen4, Swift and Caveling fix context at 128K. Caveling also fixes GPU offload.
+# The remaining profiles leave context and GPU layers to fit.
 healthCheckTimeout: 600
 logLevel: info
 logToStdout: "both"
@@ -21,48 +21,20 @@ models:
       --jinja --reasoning-format deepseek
       --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --presence-penalty 0 --repeat-penalty 1.0
       --metrics --host 127.0.0.1 --port 9000 --alias qwen4-35b-a3b"
-  qwen3.8-27b:
+  # Swift ships its BF16 n-gram table in shard 2. mmap and lazy reads keep it off the GPU.
+  swift-qwen4-35b-a3b:
     proxy: http://127.0.0.1:9000
     ttl: 600
     cmd: >
       bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-intel-unified/build/bin/llama-server
-      -m /home/jeff/.lmstudio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-Q4_K_S.gguf
-      --mmproj /home/jeff/.lmstudio/models/unsloth/Qwen3.8-27B-GGUF/mmproj-F16.gguf
-      -ctk q8_0 -ctv q8_0
-      -fa on
-      -b 4096 -ub 1024
-      --parallel 1
-      --metrics
-      --host 127.0.0.1 --port 9000
-      --jinja
-      --reasoning on
-      --reasoning-format deepseek
-      --reasoning-budget 2048
-      --reasoning-preserve
-      --temp 1.0
-      --top-p 0.95
-      --top-k 20
-      --min-p 0
-      --presence-penalty 0
-      --repeat-penalty 1.0
-      --alias qwen3.8-27b"
-  # Swift 1.5 uses its own GGUF/projector and embedded template, not Qwen weights.
-  # The fork comparison favored plain decoding with q8 KV over MTP variants.
-  swift-1.5-27b:
-    proxy: http://127.0.0.1:9000
-    ttl: 600
-    cmd: >
-      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-intel-unified/build/bin/llama-server
-      -m /home/jeff/.lmstudio/models/ukisai/Swift-1.5-Qwen3.8-27B-GGUF/Swift-1.5-Qwen3.8-27B-Q4_K_S.gguf
-      --mmproj /home/jeff/.lmstudio/models/ukisai/Swift-1.5-Qwen3.8-27B-GGUF/mmproj-Swift-1.5-Qwen3.8-27B-F16.gguf
-      -ctk q8_0 -ctv q8_0 -fa on
-      -b 4096 -ub 2048 --parallel 1 --metrics
-      --host 127.0.0.1 --port 9000 --jinja
-      --reasoning on --reasoning-format deepseek
-      --reasoning-budget 2048 --reasoning-preserve
-      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0
-      --presence-penalty 0 --repeat-penalty 1.0
-      --alias swift-1.5-27b"
+      -m /home/jeff/.lmstudio/models/ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF/Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00001-of-00002.gguf
+      --mmproj /home/jeff/.lmstudio/models/ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF/mmproj-Qwen4-35B-A3B-BF16.gguf
+      -dev SYCL0 --load-mode mmap --lazy-mode on
+      -c 131072 -ctk q8_0 -ctv q8_0 -fa auto -b 8192 -ub 2048 --parallel 1
+      --image-min-tokens 1024
+      --jinja --reasoning-format deepseek
+      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --presence-penalty 0 --repeat-penalty 1.0
+      --metrics --host 127.0.0.1 --port 9000 --alias swift-qwen4-35b-a3b"
   # Flint Q4_K_M: use q8 KV and runtime context fitting; retain 2048/1024 batching.
   # Prior Oct 27 tests validated 32K f16 and 64K q8.
   flint:
@@ -78,29 +50,6 @@ models:
       --reasoning-budget 512 --no-reasoning-preserve
       --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0
       --alias flint"
-  # 2026-10-02: larger batching improved pp8K ~34% and pp64K ~28%; sampler/KV/context unchanged.
-  agents-a1:
-    proxy: http://127.0.0.1:9000
-    ttl: 600
-    cmd: >
-      bash -c "source /opt/intel/oneapi/setvars.sh > /dev/null && exec /home/jeff/Code/intel/llama-intel-unified/build/bin/llama-server
-      -m /home/jeff/.lmstudio/models/InternScience/Agents-A1-Q4_K_M-GGUF/Agents-A1-Q4_K_M.gguf
-      -ctk f16 -ctv f16
-      -fa on
-      -b 4096 -ub 1024
-      --parallel 1
-      --metrics
-      --host 127.0.0.1 --port 9000
-      --jinja
-      --reasoning on
-      --reasoning-format deepseek
-      --temp 0.85
-      --top-k 20
-      --top-p 0.95
-      --min-p 0
-      --presence-penalty 1.1
-      --repeat-penalty 1.0
-      --alias agents-a1"
   nemotron-3.5-lightning:
     proxy: http://127.0.0.1:9000
     ttl: 600

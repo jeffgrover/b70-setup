@@ -86,6 +86,7 @@ pi_auth = Path(os.environ["PI_AGENT_AUTH"]).expanduser()
 opencode_config = Path(os.environ["OPENCODE_CONFIG"]).expanduser()
 
 retired_model_ids = {
+    "agents-a1",
     "gemma-4-e4b",
     "google/gemma-4-31b-qat",
     "glm-4.7-flash",
@@ -93,38 +94,37 @@ retired_model_ids = {
     "qwen3.6-35b-a3b",
     "qwen3.6-27b",
     "qwen3.6-27b-mtp",
+    "qwen3.8-27b",
+    "swift-1.5-27b",
     "nemotron-3-nano-omni",
     "qwen/qwen3.6-27b",
     "qwen/qwen3.6-27b-mtp",
 }
 
+qwen4_thinking_levels = {
+    "off": "off", "minimal": "low", "low": "low", "medium": "high",
+    "high": "high", "xhigh": "xhigh", "max": "xhigh",
+}
+
 model_metadata = {
     "qwen4-35b-a3b": {
-        "name": "Qwen4-35B-A3B Q4_K_M (8K evaluation, vision)",
+        "name": "Qwen4-35B-A3B Q4_K_M (128K, q8_0 KV, vision)",
+        "max_output": 8192,
         "reasoning": True,
         "input": ["text", "image"],
         "compat": {"supportsReasoningEffort": True, "supportsDeveloperRole": True},
-        "thinkingLevelMap": {
-            "off": "none", "minimal": "low", "low": "low", "medium": "high",
-            "high": "high", "xhigh": "xhigh", "max": "xhigh",
-        },
+        "thinkingLevelMap": {**qwen4_thinking_levels, "off": "none"},
     },
-    "qwen3.8-27b": {
-        "name": "Qwen3.8-27B Q4_K_S (256K, vision)",
+    "swift-qwen4-35b-a3b": {
+        "name": "Swift Qwen4-35B-A3B GSQ-RCO IQ3_S (128K, vision)",
+        "max_output": 8192,
         "reasoning": True,
         "input": ["text", "image"],
-        "compat": {
-            "supportsDeveloperRole": True,
-            "supportsReasoningEffort": True,
-        },
+        "compat": {"supportsReasoningEffort": True, "supportsDeveloperRole": True},
+        "thinkingLevelMap": qwen4_thinking_levels,
     },
     "flint": {
         "name": "Recursive Flint 40B Q4_K_M (96K q8_0 evaluation)",
-        "reasoning": True,
-        "input": ["text"],
-    },
-    "agents-a1": {
-        "name": "Agents-A1 Q4_K_M (256K)",
         "reasoning": True,
         "input": ["text"],
     },
@@ -162,22 +162,6 @@ model_metadata = {
         },
     },
 }
-
-for qwen_id in ("qwen3.8-27b",):
-    swift_id = qwen_id.replace("qwen3.8", "swift-1.5")
-    model_metadata[swift_id] = {
-        **model_metadata[qwen_id],
-        "name": model_metadata[qwen_id]["name"].replace("Qwen3.8-27B", "Swift 1.5 Qwen3.8-27B"),
-        "thinkingLevelMap": {
-            "off": "none", "minimal": "low", "low": "low", "medium": "medium",
-            "high": "xhigh", "xhigh": "xhigh", "max": "xhigh",
-        },
-        "compat": {
-            "supportsDeveloperRole": False,
-            "supportsReasoningEffort": True,
-        },
-    }
-
 
 def read_json(path, default):
     if not path.exists():
@@ -252,7 +236,8 @@ models.sort(key=lambda model_id: swap_order.get(model_id, len(swap_order)))
 
 def model_limit(model_id):
     context = swap_contexts.get(model_id, 131072)
-    return {"context": context, "output": context}
+    max_output = model_metadata.get(model_id, {}).get("max_output", context)
+    return {"context": context, "output": min(context, max_output)}
 
 
 def pi_model_config(model_id):
@@ -350,13 +335,7 @@ def update_opencode():
                     "output": ["text"],
                 },
             })
-        if model_id.startswith("swift-1.5-"):
-            model_config["variants"] = {
-                effort: {"reasoningEffort": mapped}
-                for effort, mapped in (("low", "low"), ("medium", "medium"),
-                                       ("high", "xhigh"), ("xhigh", "xhigh"))
-            }
-        if model_id == "qwen4-35b-a3b":
+        if "thinkingLevelMap" in metadata:
             model_config["variants"] = {
                 effort: {"reasoningEffort": mapped}
                 for effort, mapped in metadata["thinkingLevelMap"].items()
@@ -369,7 +348,8 @@ def update_opencode():
         for model_id in retired_model_ids
     }
     if data.get("model") in retired_model_refs:
-        data["model"] = f"{provider_id}/agents-a1"
+        fallback_model_id = "gemma-4-31b-qat" if "gemma-4-31b-qat" in models else models[0]
+        data["model"] = f"{provider_id}/{fallback_model_id}"
 
     data["provider"][provider_id] = {
         "npm": "@ai-sdk/openai-compatible",
