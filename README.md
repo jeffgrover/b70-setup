@@ -2,13 +2,19 @@
 
 Single-port OpenAI-compatible chat-completions endpoint at `http://127.0.0.1:8080/v1`, backed by `llama.cpp` (SYCL/Level-Zero → XMX) and fronted by `llama-swap` for transparent model switching. Used by `opencode` and `pi`.
 
-The active registry keeps one profile per model on the unified Intel SYCL build. The [November 27 fork comparison](docs/benchmarks/2026-11-27-llama-swap-fork/README.md) records the earlier Qwen3.8, Swift 1.5, and Nemotron variant tests.
+The active registry keeps one profile per model across two Intel SYCL builds. The [November 27 fork comparison](docs/benchmarks/2026-11-27-llama-swap-fork/README.md) records the earlier Qwen3.8, Swift 1.5, and Nemotron variant tests.
+
+## December 19 runtime and Muse Glimmer 1.5
+
+Muse Glimmer 1.5 is registered as `muse-glimmer-1.5-30b` with its INT4 Q4_K model and projector, 128K q8_0 KV, full B70 offload and 8192/2048 batching. The profile uses the upstream SYCL build at `llama-mainline-20261219/build`, sourced from llama.cpp `66ec94166`. Text, image and tool calls passed. Its supported thinking levels are low, medium, high and xhigh. Pi’s off and minimal choices map to low.
+
+The existing models use custom build `1ba34e8ff`, rebuilt with Intel oneAPI 2026.3 at `llama-intel-unified/build-sycl-20261219`. The prior `build-sycl-20261212` is retained for rollback. In matched short comparisons the upstream build was slower for Qwen4, Inkling and Caveling, so both runtimes are active. The [December 19 report](docs/benchmarks/2026-12-19-muse-glimmer/README.md) records the comparisons, sweep and test limits.
 
 ## llama.cpp consolidation plan
 
 The unified Intel SYCL server starts from merge `3113d3454` in the local `llama-intel-unified/` checkout on `codex/upstream-intel-consolidation`. It combines upstream llama.cpp `d27064223` with the Inkling fork at `06186cea7`. The build includes oneMKL, oneDNN, Level Zero and XMX.
 
-The [llama-swap registry](llama-swap.yaml) points at `llama-intel-unified/build/bin/llama-server`. The base Qwen4, Swift Qwen4 and Caveling profiles use 128K context. Caveling fixes full GPU offload. The remaining profiles use automatic context and layer fitting.
+The [llama-swap registry](llama-swap.yaml) points existing models at `llama-intel-unified/build/bin/llama-server` and Muse Glimmer 1.5 at the upstream build. Base Qwen4, Swift Qwen4, Caveling and Muse Glimmer 1.5 use 128K context. Caveling and Muse Glimmer 1.5 request full GPU offload. The remaining profiles use automatic context and layer fitting.
 
 Qwen4 is configured for 131,072 tokens (128K) with Q8_0 KV, one slot, automatic flash attention, 8192/2048 batching and the local BF16 vision projector. The Q4_K_M GGUF has a 13.11 GiB `per_layer_token_embd.weight` table and 20.48 GiB of other tensors. `--load-mode mmap --lazy-mode on` lets llama.cpp read the needed table rows on demand. A direct `-ngl 999` startup at 128K reported 24.5 GiB resident on the 31.77 GiB B70. The service can place the layers using its memory-fitting policy. `--mlock` controls host page locking and the service has an 8 MiB memlock limit; it is not required for lazy n-gram row loading. The profile requests 1,024 minimum image tokens for grounding and follows the embedded template's default high reasoning effort and the publisher's [thinking-mode sampler](https://huggingface.co/Qwen/Qwen4-35B-A3B#best-practices).
 
@@ -18,7 +24,7 @@ The [December 6 benchmark report](docs/benchmarks/2026-12-06-qwen4-baseline/READ
 
 The December 12 checkout adds upstream fixes for Qwen4 fused QKV and large SYCL launches, SYCL top-k masking, Inkling's large `GET_ROWS` launches, and NVFP4 decode. The five commits bring the unified branch to `1ba34e8ff`. The Inkling fork's remote branch was still at `06186cea7`. [Qwen4 QKV](https://github.com/ggml-org/llama.cpp/pull/33853), [SYCL conversion](https://github.com/ggml-org/llama.cpp/pull/33696), [top-k mask](https://github.com/ggml-org/llama.cpp/pull/33697), [Inkling GET_ROWS](https://github.com/ggml-org/llama.cpp/pull/33657), [NVFP4](https://github.com/ggml-org/llama.cpp/pull/32981)
 
-The `build` link selects `build-sycl-20261212`. The preceding unified runtime is in `build-before-20261212`. Swift loaded all 42 layers on the B70 at 128K and passed a 6,306-token retrieval prompt, an image color check, and a parsed tool call. Base Qwen4, Inkling, and Caveling passed inference checks. The B70 also passed all 56 targeted operator cases for top-k masking, large row gathers, large conversions, and NVFP4 decode.
+The December 12 build remains at `build-sycl-20261212`, and the preceding unified runtime is in `build-before-20261212`. Swift loaded all 42 layers on the B70 at 128K and passed a 6,306-token retrieval prompt, an image color check, and a parsed tool call. Base Qwen4, Inkling, and Caveling passed inference checks. The B70 also passed all 56 targeted operator cases for top-k masking, large row gathers, large conversions, and NVFP4 decode.
 
 **Keep checking upstream at each llama.cpp update.** When the required fork changes have landed, repeat the Qwen4 and Inkling checks on an upstream-only SYCL build. Retire the local merge once that build passes on the B70.
 
@@ -70,6 +76,7 @@ Only one llama-server runs at a time. First request to a different model trigger
 | `caveling-2-mini-nvfp4` | `~/.lmstudio/models/caveman-so/caveling-2-mini-GGUF/Caveling-2-Mini-NVFP4.gguf` + BF16 projector | NVFP4 | 128 K (q8_0 KV, fixed) | 21.2 GiB (128K image request, 4096/1024) |
 | `nemotron-3.5-lightning` | `~/.lmstudio/models/bartowski/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-GGUF/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-Q4_K_S.gguf` | Q4_K_S | 256 K (f16 KV) | ~24.3 GB |
 | `muse-glimmer-30b` | `~/.lmstudio/models/lmstudio-community/Muse-Glimmer-30B-GGUF/muse-glimmer-30B-kquant-17gb.gguf` + `mmproj-kquant.gguf` | K-Quant-17GB | 128 K (q8_0 KV) | ~18.6 GB |
+| `muse-glimmer-1.5-30b` | `~/.lmstudio/models/lmstudio-community/Muse-Glimmer-1.5-30B-GGUF/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf` + INT4 projector | Q4_K | 128 K (q8_0 KV, vision checked) | 13.89 GiB model buffer, full offload |
 | `gemma-4-31b-qat` | `~/.lmstudio/models/lmstudio-community/gemma-4-31B-it-QAT-GGUF/gemma-4-31B-it-QAT-Q4_0.gguf` | Q4_0 QAT | 128 K (q8_0 KV) | ~20 GB |
 
 Recorded VRAM figures come from the workloads indicated in the table and can vary with prompt length and concurrent GPU use. The October 27 Flint comparisons measured 32K f16 and 64K q8 profiles.

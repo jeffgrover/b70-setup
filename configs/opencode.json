@@ -238,6 +238,51 @@
               "reasoningEffort": "xhigh"
             }
           }
+        },
+        "muse-glimmer-1.5-30b": {
+          "name": "Muse Glimmer 1.5 30B INT4 Q4_K (128K, vision)",
+          "limit": {
+            "context": 131072,
+            "output": 8192
+          },
+          "attachment": true,
+          "reasoning": true,
+          "tool_call": true,
+          "interleaved": {
+            "field": "reasoning_content"
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "variants": {
+            "off": {
+              "reasoningEffort": "low"
+            },
+            "minimal": {
+              "reasoningEffort": "low"
+            },
+            "low": {
+              "reasoningEffort": "low"
+            },
+            "medium": {
+              "reasoningEffort": "medium"
+            },
+            "high": {
+              "reasoningEffort": "high"
+            },
+            "xhigh": {
+              "reasoningEffort": "xhigh"
+            },
+            "max": {
+              "reasoningEffort": "xhigh"
+            }
+          }
         }
       }
     }

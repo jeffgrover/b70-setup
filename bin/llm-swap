@@ -138,6 +138,17 @@ model_metadata = {
         "reasoning": True,
         "input": ["text", "image"],
     },
+    "muse-glimmer-1.5-30b": {
+        "name": "Muse Glimmer 1.5 30B INT4 Q4_K (128K, vision)",
+        "max_output": 8192,
+        "reasoning": True,
+        "input": ["text", "image"],
+        "compat": {"supportsReasoningEffort": True, "supportsDeveloperRole": True},
+        "thinkingLevelMap": {
+            "off": "low", "minimal": "low", "low": "low", "medium": "medium",
+            "high": "high", "xhigh": "xhigh", "max": "xhigh",
+        },
+    },
     "gemma-4-31b-qat": {
         "name": "Gemma-4 31B QAT Q4_0 (128K)",
         "reasoning": True,
