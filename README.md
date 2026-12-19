@@ -4,6 +4,8 @@ Single-port OpenAI-compatible chat-completions endpoint at `http://127.0.0.1:808
 
 The active registry keeps one profile per model across two Intel SYCL builds. The [November 27 fork comparison](docs/benchmarks/2026-11-27-llama-swap-fork/README.md) records the earlier Qwen3.8, Swift 1.5, and Nemotron variant tests.
 
+Reconstruction instructions and a backup of the custom llama.cpp branch are in [backups/llama-cpp](backups/llama-cpp/README.md).
+
 ## December 19 runtime and Muse Glimmer 1.5
 
 Muse Glimmer 1.5 is registered as `muse-glimmer-1.5-30b` with its INT4 Q4_K model and projector, 128K q8_0 KV, full B70 offload and 8192/2048 batching. The profile uses the upstream SYCL build at `llama-mainline-20261219/build`, sourced from llama.cpp `66ec94166`. Text, image and tool calls passed. Its supported thinking levels are low, medium, high and xhigh. Pi’s off and minimal choices map to low.
